@@ -7,8 +7,7 @@ Apache Superset REST API. Read this before changing code.
 
 **Everything in this repository is in English**: code, identifiers, docstrings, comments, log and
 exception messages, tests (names and docstrings), scripts, configuration comments, README, CHANGELOG,
-this file and commit messages. The repository is public (GitHub/PyPI). Issue tracking happens in an
-institutional GitLab and is written in Portuguese; that does not change the language of this repository.
+this file and commit messages. The repository is public (GitHub/PyPI).
 
 ## Target and sources of truth
 
@@ -177,11 +176,11 @@ institutional GitLab and is written in Portuguese; that does not change the lang
 
 ## Workflow
 
-- Plans become an issue (parent) with one task per implementation item in the institutional GitLab.
-- One commit per task (or coherent part of it), in English (Conventional Commits). The message ends
-  with one line per related institutional issue: `issue #NNN -- gitlab institucional`, plus the
-  co-author line when an agent wrote it. After pushing, comment on the GitLab issue with the GitHub
-  commit link.
+- Plans become an issue (parent) with one task per implementation item.
+- One commit per task (or coherent part of it), in English (Conventional Commits), ending with the
+  co-author line when an agent wrote it.
+- Commits, issues, pull requests and files reference only this repository: no link, project name or
+  issue number of any tracker outside it.
 - Review threads of a pull request are appraised with the `multi-llm-workflow review-appraisal` facade, configured by
   `.review-appraisal.yaml`. Run it with `bin/review-appraisal.sh <collect|appraise> jailtoncarlos/superset-api-plus
   --pr N --platform github-cli`: multi-llm-workflow is private, so it is not declared in `pyproject.toml`/`uv.lock`;
