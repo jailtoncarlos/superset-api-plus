@@ -217,3 +217,9 @@ this file and commit messages. The repository is public (GitHub/PyPI).
   development and CI environment. Runtime dependency floors must stay at or below the constraints of the
   Airflow version used by the integration that embeds this library, and the suite must pass with the lowest
   direct versions (CI job `lowest`).
+
+## Modelo padrão ao abrir pull requests
+
+Use o [template padrão de PR da conta](https://github.com/jailtoncarlos/.github/blob/main/pull_request_template.md) ao abrir o PR. Na interface do GitHub, mantenha o conteúdo que vier preenchido; se usar CLI/API, leia o arquivo padrão e use-o como base do corpo do PR, em vez de montar um corpo sem o checklist. Não crie cópias locais da base comum.
+
+Preencha os campos e evidências no SHA atual e mantenha as regras específicas deste repositório. A conferência pós-merge fica vinculada à issue de origem, com responsável e evidência esperada, sem marcar a caixa antes da verificação. Este modelo não altera aprovações, checks obrigatórios nem autoridade de merge.
