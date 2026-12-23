@@ -137,3 +137,13 @@ Scope caches require charts associated with the saved dashboard, not merely pres
 Library-created dividers now have empty chartsInScope/tabsInScope, matching the 7.0 backend; read metadata stays
 lossless. Real tests compare stored scope membership, applied/not_applied statuses, filtered rows and an excluded
 chart. Both prior native-filter strict expected failures are removed after real passes.
+
+### Null query-context datasource repair retained (#136)
+
+Superset 7.0 resolves dashboard datasets from the associated chart even if the stored query_context datasource
+id or type is null. The chart data endpoint still rejects either null with 400, so the SDK retains its existing
+read repair and NullQueryContextDatasourceWarning. Saving the repaired chart restores chart data while
+preserving unrelated stored params/context. Real synthetic tests cover null id, null type and both: datasets
+work before repair, raw chart data fails, then the warning/repair/save restores the original result rows.
+The 6.1 datasets 422 expectation remains version-specific. No repair algorithm or params/context disagreement
+guard was changed.

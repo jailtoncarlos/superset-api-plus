@@ -92,7 +92,7 @@ institutional GitLab and is written in Portuguese; that does not change the lang
   `metrics` in a query, `params` keys present in `query_context.form_data`): what Superset stored is
   written back as read. Diverging values between `params` and `form_data` are still rejected.
   The one value repaired on read is a null `query_context.datasource` id or type, which Superset cannot process
-  (422 on the dashboard datasets): it gets the chart's `datasource_id`/`datasource_type`, with a
+  (6.1 dashboard datasets fail; 7.0 chart data still fails with 400): it gets the chart's `datasource_id`/`datasource_type`, with a
   `NullQueryContextDatasourceWarning`.
 - **Authentication**: Superset 7.0 hydrates the JWT user before public endpoint permission checks; JWT is
   the default even when Public has permissions. Superset 6.1 needs session mode for permissive Public roles.
