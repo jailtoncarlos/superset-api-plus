@@ -26,6 +26,19 @@ Validation: the test stack runs the newest Superset 7.0 release (`7.0.0rc3` toda
   alerts return the calendar series. `LEGACY_API_VIZ_TYPES` is empty and `LegacyChartDataWarning` is no longer
   emitted (kept for compatibility) (#60).
 
+## Compatibility fixes found while checking #53
+
+* Dashboard `fetch()` records reloaded editor/viewer relations as server state, matching the
+  base repository. Clearing deprecated `roles` or `owners` after reload now revokes those subjects;
+  a later explicit assignment to `viewers`/`editors` remains protected. The real integration test
+  found the bug on the unchanged migration baseline, independently of #62.
+* Example dashboard copy checks compare only `chartsInScope` membership independently of ID order.
+  Superset 7.0.0rc3 (`c872f24`, `superset/dashboards/filter_scope.py`) recomputes scope caches in
+  dashboard chart relationship order; a copy's new IDs need not retain the original's ordering.
+  Requests, production serialization and remapping remain lossless. Missing, extra and duplicate
+  scope IDs still fail, and other list ordering is still checked exactly. This does not claim
+  completion of the native filter migration (#72), additive fields (#69), or the parent #53.
+
 ## Deprecated
 
 * `owners` (users) on charts, dashboards and datasets, and a dashboard's `roles`: the fields Superset 7.0 replaced
