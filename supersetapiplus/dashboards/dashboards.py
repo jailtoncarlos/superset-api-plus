@@ -40,7 +40,7 @@ class Dashboard(ApiModel):
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "certification_details", "certified_by", "css", "dashboard_title", "description", "editors", "external_url",
-        "is_managed_externally", "json_metadata", "position_json", "published", "slug", "tags", "theme_id",
+        "json_metadata", "position_json", "published", "slug", "tags", "theme_id",
         "viewers",
         "uuid",
     )

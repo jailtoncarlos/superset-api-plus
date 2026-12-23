@@ -243,7 +243,10 @@ def test_fields_declared_in_models_are_the_spec_fields(resource):
     model = type(new())
 
     for verb, fields in (("post", model.POST_FIELDS), ("put", model.PUT_FIELDS)):
-        assert set(fields) | NOT_MODELED_7_0.get((api, verb), set()) == set(schema(f"{api}.{verb}")["properties"])
+        # 7.0 accepts this compatibility field but DiscardIsManagedExternallyMixin drops it.
+        discarded = {"is_managed_externally"} if verb == "put" and api in {
+            "ChartRestApi", "DashboardRestApi", "DatasetRestApi"} else set()
+        assert set(fields) | discarded == set(schema(f"{api}.{verb}")["properties"])
 
 
 def test_role_permissions_replacement_follows_the_schema(client, mock):
