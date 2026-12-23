@@ -8,7 +8,9 @@ The schemes of that registry are shipped in ``profiles/`` of this package, writt
 (``EXTRA_CATEGORICAL_COLOR_SCHEMES``): their colors are not known here.
 """
 import functools
+import hashlib
 import json
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import resources
 from typing import Any
@@ -55,3 +57,42 @@ def categorical_scheme(scheme_id: str, version: str = DEFAULT_SCHEMES_VERSION) -
                          f"{', '.join(schemes)}. For a scheme configured on the instance "
                          "(EXTRA_CATEGORICAL_COLOR_SCHEMES), pass its colors.")
     return schemes[scheme_id]
+
+
+ColorRule = Callable[[str, Sequence[str]], str]
+
+
+def stable_label_color(label: str, palette: Sequence[str]) -> str:
+    """Choose a palette color reproducibly across Python processes."""
+    if not palette:
+        raise ValueError("A label color needs at least one available palette color.")
+    return palette[int.from_bytes(hashlib.sha256(label.encode()).digest(), "big") % len(palette)]
+
+
+def label_color_table(labels_by_chart: Mapping[int, Sequence[str]], palette: Sequence[str],
+                      explicit: Mapping[str, str], rule: ColorRule = stable_label_color
+                      ) -> tuple[dict[str, str], list[str]]:
+    """Assign colors in sorted label order, avoiding collisions within each chart.
+
+    Fail explicitly if the deterministic greedy allocation cannot find a color. This does not
+    attempt exhaustive graph coloring. Explicit colors are reserved across the entire dashboard.
+    """
+    available = list(dict.fromkeys(color.lower() for color in palette
+                                  if color.lower() not in {value.lower() for value in explicit.values()}))
+    charts = [set(labels) for labels in labels_by_chart.values()]
+    labels = sorted(set().union(*charts)) if charts else []
+    result: dict[str, str] = {}
+    for label in labels:
+        if label in explicit:
+            continue
+        neighbors = set().union(*(chart for chart in charts if label in chart))
+        used = {result[other] for other in neighbors if other in result}
+        choices = [color for color in available if color not in used]
+        if not choices:
+            raise ValueError(f"No available color for label {label!r}; use a larger palette.")
+        chosen = rule(label, choices)
+        if chosen not in choices:
+            raise ValueError("The color rule must return one of the available palette colors.")
+        result[label] = chosen
+    shared = [label for label in labels if sum(label in chart for chart in charts) > 1]
+    return result, shared
