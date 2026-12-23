@@ -41,13 +41,13 @@ class BubbleOption(ChartVisualOptionsMixin, Option):
     opacity: float = 0.6
     tooltipSizeFormat: NumberFormatType = Field(default_factory=lambda: NumberFormatType.SMART_NUMBER)
     x_axis_label: str = ''
-    x_axis_title_margin: int = 15
+    x_axis_title_margin: int = 40
     xAxisFormat: NumberFormatType = Field(default_factory=lambda: NumberFormatType.SMART_NUMBER)
     xAxisLabelRotation: LabelRotation = Field(default_factory=lambda: LabelRotation.ZERO)
     logXAxis: SerializableOptional[bool] = None
     truncateXAxis: bool = True
     y_axis_label: str = ''
-    y_axis_title_margin: int = 15
+    y_axis_title_margin: int = 50
     y_axis_format: NumberFormatType = Field(default_factory=lambda: NumberFormatType.SMART_NUMBER)
     yAxisLabelRotation: LabelRotation = Field(default_factory=lambda: LabelRotation.ZERO)
     logYAxis: SerializableOptional[bool] = None

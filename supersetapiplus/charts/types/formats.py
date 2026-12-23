@@ -58,6 +58,13 @@ class NumberFormatType(StringEnum):
     MEMORY_TRANSFER_RATE_DECIMAL = 'MEMORY_TRANSFER_RATE_DECIMAL'
     MEMORY_TRANSFER_RATE_BINARY = 'MEMORY_TRANSFER_RATE_BINARY'
 
+    FLOAT_0_POINT = ",.0f"
+    LENGTH = 'LENGTH'
+    LENGTH_CM_M = 'LENGTH_CM_M'
+    LENGTH_CM_KM = 'LENGTH_CM_KM'
+    NETWORK_THROUGHPUT = 'NETWORK_THROUGHPUT'
+    NETWORK_THROUGHPUT_FROM_BYTES = 'NETWORK_THROUGHPUT_FROM_BYTES'
+
 class DateFormatType(StringEnum):
     """Time formats suggested by the UI (superset-ui-chart-controls D3_TIME_FORMAT_OPTIONS); free-form control."""
     SMART_DATE = 'smart_date'

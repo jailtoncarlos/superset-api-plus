@@ -1,3 +1,4 @@
+
 """Charts."""
 import warnings
 from typing import Any, ClassVar
@@ -14,17 +15,18 @@ from supersetapiplus.charts.timeseries import (
     TimeseriesOptionsMixin,
     TimeseriesQueryObject,
 )
-from supersetapiplus.charts.types import ChartType, Orientation, SortSeriesType
+from supersetapiplus.charts.types import BarValueLabelPosition, ChartType, Orientation, SortSeriesType
 from supersetapiplus.core.typing import SerializableOptional
 
 
 class TimeSeriesBarOption(EChartOptionsMixin, TimeseriesOptionsMixin, ChartVisualOptionsMixin, Option):
     """Bar chart params; defaults are the ones the UI gives a new chart (tests/fixtures/ui_defaults_6.1.0)."""
+    value_label_position: BarValueLabelPosition = Field(default_factory=lambda: BarValueLabelPosition.OUTSIDE_END)
     viz_type: ChartType = Field(default_factory=lambda: ChartType.TIMESERIES_BAR)
     _require_groupby: ClassVar[bool] = False  # groupby (series breakdown) is optional
 
     orientation: Orientation = Field(default_factory=lambda: Orientation.VERTICAL)
-    y_axis_title_margin: int = 15
+    y_axis_title_margin: int = 50
 
     def y_axis(self, label: str,
                sql_expression: str | None = None,

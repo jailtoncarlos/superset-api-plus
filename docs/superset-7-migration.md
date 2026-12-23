@@ -66,3 +66,15 @@ Validation: the test stack runs the newest Superset 7.0 release (`7.0.0rc3` toda
   they archive, so a database can be deleted and a second run reuses the names (#65).
 * Row level security rules name `subjects`; `users` takes users, sent as their subjects. A Regular rule without any
   subject is refused before sending, as Superset 7.0 requires one (#59).
+
+### New controls and enum values (#63)
+
+Chart options now expose the 7.0 advanced analytics and visual controls, including resampling range filling,
+full-range comparisons, tooltip truncation, label positions, pie angles, box plot sliders and summary
+aggregation. New charts use the captured 7.0 axis title margins and control defaults. Closed choices are
+source-backed enums. Backend enums include multi-value columns and operators, Arrow results, semantic views,
+CSRF errors and the new statistical aggregates; number formats include the new length and throughput choices.
+The enum extractor keeps its 6.1 paths and adds the new sources only for 7.0.
+
+The removed pivot aggregate control and pivot model defaults remain tracked separately in #61. Their exact
+UI-default mismatches remain strict expected failures; other chart/default comparisons use the real 7.0 captures.

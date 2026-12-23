@@ -11,7 +11,7 @@ class DatasourceType(StringEnum):
     QUERY = "query"
     SAVEDQUERY = "saved_query"
     VIEW = "view"
-
+    SEMANTIC_VIEW = "semantic_view"  # Superset 7.0.
 
 class DatasourceKind(StringEnum):
     """Dataset kind (`superset/connectors/sqla/models.py` DatasourceKind, Superset 6.1.0)."""
@@ -66,11 +66,7 @@ class GenericDataType(IntEnum):
     STRING = 1
     TEMPORAL = 2
     BOOLEAN = 3
-    # ARRAY = 4     # Mapping all the complex data types to STRING for now
-    # JSON = 5      # and leaving these as a reminder.
-    # MAP = 6
-    # ROW = 7
-
+    MULTI_VALUE = 4  # Superset 7.0: multi-value columns.
 
 class SupersetErrorType(StringEnum):
     """`error_type` of a SIP-40 error (`superset/errors.py` SupersetErrorType, Superset 6.1.0)."""
@@ -128,7 +124,7 @@ class SupersetErrorType(StringEnum):
     INVALID_PAYLOAD_SCHEMA_ERROR = "INVALID_PAYLOAD_SCHEMA_ERROR"
     MARSHMALLOW_ERROR = "MARSHMALLOW_ERROR"
     REPORT_NOTIFICATION_ERROR = "REPORT_NOTIFICATION_ERROR"
-
+    CSRF_ERROR = "CSRF_ERROR"  # Superset 7.0.
 
 class ErrorLevel(StringEnum):
     """`level` of a SIP-40 error (`superset/errors.py` ErrorLevel, Superset 6.1.0)."""

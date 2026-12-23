@@ -32,6 +32,7 @@ class ChartType(StringEnum):
 # (superset/migrations/shared/migrate_viz/processors.py, 6.1.0; checked in test_enum_conformance.py).
 # filter_box has no chart type: it was replaced by the dashboard native filters (UPDATING.md, #26328).
 REMOVED_VIZ_TYPES: dict[str, str] = {
+    "compare": "echarts_timeseries_line",
     "area": "echarts_area",
     "bar": "echarts_timeseries_bar",
     "bubble": "bubble_v2",
