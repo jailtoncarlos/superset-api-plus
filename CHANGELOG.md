@@ -1,5 +1,9 @@
 # CHANGELOG
 
+Development changes for the `superset-7` branch are recorded in
+[the Superset 7 migration notes](docs/superset-7-migration.md). The release history below documents the 6.1 line;
+its legacy Explore route descriptions are historical. No 7.0 release is declared here.
+
 ## 2.8.0 (2026-11-28)
 
 Features asked by the dashboard built in code (#638): scatter and Handlebars charts with formula annotation layers

@@ -7,7 +7,7 @@ the branch adds. When Superset 7.0.0 final is out, the branch is merged into `ma
 
 Plan, impact and decisions: `docs/studies/analysis/2026-11-24-superset-7.0-impact-and-migration.md`; feature #53.
 Validation: the test stack runs the newest Superset 7.0 release (`7.0.0rc3` today) with the example dashboards
-(`SUPERSET_LOAD_EXAMPLES=1`, `tests/integration/test_examples/`) once #66 moves it there.
+(`SUPERSET_LOAD_EXAMPLES=1`, `tests/integration/test_examples/`); the version is pinned in `.env.example`.
 
 ## Changed
 
@@ -173,3 +173,11 @@ attempts unsupported constraint alteration and suppresses its exception. No meta
 was changed here. The real refresh/duplicate/create/repeat test now uses the normalized returned catalog and
 passes without its old expected-failure marker. The omitted-catalog upstream defect and legacy constraint
 remain unresolved; upstream reporting requires a separately authorized issue, so complete acceptance is open.
+
+### Current routes and synthetic conformance payloads (#70)
+
+Chart data uses GET `/api/v1/chart/{id}/data/` or POST `/api/v1/chart/data`; `/explore/` is the frontend UI route.
+Legacy `/superset/explore*` routes appear only in explicitly historical 6.1 release/research material. Current
+conformance payloads use 7.0 subjects, resource UUIDs, dashboard description/metadata and dataset currency/template
+fields against the generated 7.0 OpenAPI. Historical fixtures remain unchanged. CHANGELOG links these development
+notes without declaring a release.

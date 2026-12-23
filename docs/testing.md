@@ -93,7 +93,7 @@ browser). An extractor that finds nothing for a symbol fails instead of writing 
 
 ### The test stack
 
-`docker-compose.yml` starts a disposable Superset (image and version from `.env`, default 6.1.0) on
+`docker-compose.yml` starts a disposable Superset (image and version from `.env`, default 7.0.0rc3) on
 `127.0.0.1:${SUPERSET_TEST_PORT}` (8089) plus a Postgres for the test data. All settings come from `.env`
 (template: `.env.example`; `.env` is not versioned):
 
@@ -145,7 +145,7 @@ The checks are shared (`checks.py`); for each dashboard:
 - **chart copies**: each chart of a modeled viz_type is copied through the library, with the query context
   derived from its params, and must return the data the original shows in Explore. The reference is an
   independent capture of the query Explore sends for that chart
-  (`tests/fixtures/example_query_contexts_6.1.0.json`, keyed by chart UUID), replayed against
+  (`tests/fixtures/example_query_contexts_7.0.0rc3.json`, keyed by chart UUID), replayed against
   `/api/v1/chart/data`; a missing or stale capture fails instead of falling back to the library's query builder;
 - **dashboard copy**: a dashboard created through the library with the original layout and `json_metadata`,
   chart ids remapped to the copies as the Superset import does, reads back like the original.
