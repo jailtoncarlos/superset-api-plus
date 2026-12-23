@@ -213,7 +213,7 @@ class ExampleDashboardChecks:
         copies = {}
         for chart_id in modeled:
             chart = client.charts.get(chart_id)
-            chart.id, chart.slice_name = None, unique_name(f"example-{chart_id}")
+            chart.id, chart.uuid, chart.slice_name = None, None, unique_name(f"example-{chart_id}")
             chart.derive_query_context()
             copies[chart_id] = removal.chart(client.charts.add(chart))
         return copies
@@ -241,6 +241,8 @@ class ExampleDashboardChecks:
         source = stored(client, client.dashboards, original.id)
         expected = {"position_json": remap_layout(parsed(source["position_json"]), id_map, uuid_map),
                     "json_metadata": remap_metadata(parsed(source["json_metadata"]), id_map)}
+        # DashboardDAO seeds this default when creating a copy of legacy metadata on 7.0.
+        expected["json_metadata"].setdefault("expand_all_slices", False)
         dashboard = Dashboard.from_json({"dashboard_title": unique_name("example-dashboard"), "css": source.get("css"),
                                          **{key: json.dumps(value) for key, value in expected.items()}})
         copy_id = removal.dashboard(client.dashboards.add(dashboard))
@@ -294,7 +296,7 @@ class ExampleDashboardChecks:
             if diffs:
                 found[f"{chart_id} {chart.viz_type} {chart.slice_name!r}"] = diffs
 
-        assert found == {}
+        assert found == {}, found
 
     # --- copies built by the library ---
 
@@ -330,7 +332,7 @@ class ExampleDashboardChecks:
 
         read = stored(client, client.dashboards, copy_id)
 
-        assert field_differences(expected, read, DASHBOARD_FIELDS) == []
+        assert field_differences(expected, read, DASHBOARD_FIELDS) == [], field_differences(expected, read, DASHBOARD_FIELDS)
         assert client.dashboards.get(copy_id).position_json.problems() == original.position_json.problems()
         url = client.join_urls(client.dashboards.base_url, copy_id, "charts")
         assert {chart["id"] for chart in client.get(url).json()["result"]} == {*chart_copies.values(),

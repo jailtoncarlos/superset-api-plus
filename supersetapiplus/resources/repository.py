@@ -430,6 +430,8 @@ class ApiModelFactories(ABC):
         logger.debug('response: %s', mask_data(result))
         new_id: int = result["id"]
         setattr(obj, "id", new_id)  # noqa: B010 (every REST model declares id; ApiModel, its base, does not)
+        if "uuid" in result and "uuid" in type(obj).model_fields:
+            setattr(obj, "uuid", result["uuid"])  # noqa: B010 (UUID field checked above)
         obj._factory = self
         return new_id
 

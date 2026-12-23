@@ -8,10 +8,6 @@ task that fixed it. On a server before 7.0 nothing is marked. Found by running t
 from .test_examples.references import OriginalFrontendQueryTimeout
 
 KNOWN_7_0_GAPS = {
-    "test_assets.py::test_charts_exported_in_batches_and_imported_one_object_at_a_time":
-        "#69 (T-16): 7.0 exports add tags.yaml",
-    "test_dashboards.py::test_dashboard_created_read_updated_and_deleted":
-        "#69 (T-16): 7.0 json_metadata adds expand_all_slices and map_label_colors, drops filter_scopes",
     "test_dashboards.py::test_saving_a_chart_read_with_a_null_query_context_datasource_repairs_the_dashboard_datasets":
         "#136 (T-21): 7.0 no longer refuses a null query_context datasource",
     "test_dashboards.py::test_dashboard_layout_and_native_filters_are_stored_as_built":
@@ -27,14 +23,8 @@ KNOWN_7_0_GAPS = {
     # Example dashboards (job examples, stack with the examples loaded).
     "test_usa_births_names.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
         "#62 (T-09): original USA Births Names SQL times out on SQLite 3.46.1 (co-routine join plan)",
-    "test_deckgl_demo.py::test_dashboard_copy_reads_back_like_the_original":
-        "#69 (T-16): the dashboard copy reads back differently on 7.0 (json_metadata additions, to confirm)",
     "test_misc_charts.py::test_dashboard_copy_reads_back_like_the_original":
-        "#69 (T-16): the dashboard copy reads back differently on 7.0 (json_metadata additions, to confirm)",
-    "test_usa_births_names.py::test_dashboard_copy_reads_back_like_the_original":
-        "#69 (T-16): the dashboard copy reads back differently on 7.0 (json_metadata additions, to confirm)",
-    "test_world_health.py::test_dashboard_copy_reads_back_like_the_original":
-        "#69 (T-16): the dashboard copy reads back differently on 7.0 (json_metadata additions, to confirm)",
+        "#53: Misc Charts copy has server-derived chartsInScope ordering (separate compatibility fix)",
     "test_usa_births_names.py::test_browser_check_measures_every_component_drawn":
         "#137 (T-22): the browser check reads the 6.1 dashboard DOM (times out on 7.0)",
 }

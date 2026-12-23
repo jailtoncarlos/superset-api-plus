@@ -460,6 +460,18 @@ def operator_group(source: str, name: str) -> list[str]:
     return re.findall(r"Operators\.(\w+)", match.group(1))
 
 
+@non_empty
+def metadata_async_modes(source: str) -> list[str]:
+    """Closed backend choices of DashboardJSONMetadataSchema.async_mode (7.0)."""
+    block = re.search(r"async_mode = fields.Str\((.*?)\n    \)", source, re.S)
+    if not block:
+        raise ValueError("dashboard async_mode field not found")
+    choices = re.search(r"OneOf\((\[.*?\])\)", block.group(1), re.S)
+    if not choices:
+        raise ValueError("dashboard async_mode choices not found")
+    return ast.literal_eval(choices.group(1))
+
+
 def main(version: str) -> None:
     cache: dict[str, str] = {}
 
@@ -475,7 +487,10 @@ def main(version: str) -> None:
         "backend": {cls: python_enum(source(file), cls) for file, cls in backend_enums(version)},
         "schemas": {cls: schema_fields(source(file), cls) for file, cls in SCHEMAS},
         "frontend": {name: typescript_enum(source(file), name) for file, name in frontend_enums(version)},
-        "choices": {**{key: control_choices(source(file), control) for key, file, control in choice_controls(version)},
+        "choices": {**({} if before_7(version) else {"dashboard.async_mode": metadata_async_modes(
+                        source("superset/dashboards/schemas.py"))}),
+                    **{key: control_choices(source(file), control)
+                       for key, file, control in choice_controls(version)},
                     **{key: const_choices(source(file), name) for key, file, name in constant_choices(version)},
                     **{key: array_choices(source(file), name) for key, file, name in ARRAY_CHOICES}},
         "numeric_enums": {name: numeric_enum(source(file), name) for file, name in NUMERIC_ENUMS},
