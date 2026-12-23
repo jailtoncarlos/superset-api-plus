@@ -8,8 +8,6 @@ task that fixed it. On a server before 7.0 nothing is marked. Found by running t
 from .test_examples.references import OriginalFrontendQueryTimeout
 
 KNOWN_7_0_GAPS = {
-    "test_dashboards.py::test_saving_a_chart_read_with_a_null_query_context_datasource_repairs_the_dashboard_datasets":
-        "#136 (T-21): 7.0 no longer refuses a null query_context datasource",
     "test_dashboards.py::test_browser_check_reports_what_the_dashboard_shows":
         "#137 (T-22): the browser check reads the 6.1 dashboard DOM",
     "test_data.py::test_refresh_duplicate_and_get_or_create":
