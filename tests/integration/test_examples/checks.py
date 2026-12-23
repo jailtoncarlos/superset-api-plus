@@ -14,7 +14,8 @@ and settings the synthetic payloads of the unit tests do not cover. For each exa
    ids remapped to the copies, reads back like the original, and the copies are associated with it.
 
 Charts of a viz_type the library does not model are reported (NotCoveredWarning) and copied through the raw API, so
-the dashboard copy points only to copies and the examples are not changed. Needs the test stack with ``SUPERSET_LOAD_EXAMPLES=1`` (loading takes a few minutes); skipped on an
+the dashboard copy points only to copies and the examples are not changed. Needs the test stack with
+``SUPERSET_LOAD_EXAMPLES=1`` (loading takes a few minutes); skipped on an
 instance without the example dashboard, or failed when ``SUPERSET_EXAMPLES_REQUIRED=1`` (the CI job ``examples``, so
 that a stack that did not load them does not pass). The copies use the test prefix and are removed at the end of the
 module.
@@ -27,6 +28,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
+from requests.exceptions import ReadTimeout
 
 from supersetapiplus.dashboards.dashboards import Dashboard
 from supersetapiplus.dashboards.layout.sizing import calibrated_profile
@@ -34,11 +36,11 @@ from supersetapiplus.exceptions import SizingWarning, UnsupportedTypeError
 
 from ..conftest import Cleanup, unique_name
 from .known_divergences import KNOWN_DATA_DIVERGENCES
-from .references import reference_context
+from .references import SLOW_ORIGINAL_QUERY_UUID, OriginalFrontendQueryTimeout, reference_context
 
-LAYOUTS = Path(__file__).parents[2] / "fixtures" / "example_layouts_6.1.0.json"
+LAYOUTS = Path(__file__).parents[2] / "fixtures" / "example_layouts_7.0.0rc3.json"
 EXAMPLE_TITLES = {layout["dashboard_title"] for layout in json.loads(LAYOUTS.read_text())["layouts"].values()}
-QUERY_CAPTURES = LAYOUTS.with_name("example_query_contexts_6.1.0.json")
+QUERY_CAPTURES = LAYOUTS.with_name("example_query_contexts_7.0.0rc3.json")
 CHART_FIELDS = ("params", "query_context")
 DASHBOARD_FIELDS = ("position_json", "json_metadata")
 
@@ -49,6 +51,18 @@ class NotCoveredWarning(UserWarning):
 
 class KnownDivergenceWarning(UserWarning):
     """An example chart whose copy returns other data than the original, with an open issue."""
+
+
+def original_chart_result(client, source: dict, captures: dict) -> list:
+    """Fetch the ORIGINAL frontend result; constrain #62's timeout gap to this exact request site and UUID."""
+    context = reference_context(source, captures)
+    try:
+        response = client.post(client.join_urls(client.charts.base_url, "data"), json=context)
+    except ReadTimeout as error:
+        if source["uuid"] != SLOW_ORIGINAL_QUERY_UUID:
+            raise
+        raise OriginalFrontendQueryTimeout("The original Top 10 Girl Name Share frontend request timed out") from error
+    return response.json()["result"]
 
 
 # --- comparison ---------------------------------------------------------------------------------
@@ -286,13 +300,15 @@ class ExampleDashboardChecks:
 
     def test_chart_copies_keep_the_params_and_return_the_data_of_the_original(self, client, modeled, chart_copies):
         captures = json.loads(QUERY_CAPTURES.read_text())["charts"]
-        found, known = {}, {}
+        known = {}
         for chart_id, copy_id in chart_copies.items():
             source = stored(client, client.charts, chart_id)
             diffs = differences(parsed(source["params"]),
                                 parsed(stored(client, client.charts, copy_id)["params"]))
-            shown = client.post(client.join_urls(client.charts.base_url, "data"),
-                                json=reference_context(source, captures)).json()["result"]
+            identity = f"{chart_id} {modeled[chart_id].viz_type}"
+            # Parameter drift must fail before a later eligible original request can time out.
+            assert diffs == [], {identity: diffs}
+            shown = original_chart_result(client, source, captures)
             same = [result["data"] for result in shown] == [result["data"] for result in client.charts.get_chart_data(copy_id)]
             issues = KNOWN_DATA_DIVERGENCES.get(source["uuid"])
             if issues and not same:
@@ -301,13 +317,12 @@ class ExampleDashboardChecks:
                 diffs.append(f"returns the data of the original: remove it from KNOWN_DATA_DIVERGENCES (issues {issues})")
             elif not same:
                 diffs.append("data differs from the original")
-            if diffs:
-                found[f"{chart_id} {modeled[chart_id].viz_type}"] = diffs
+            # Fail per chart: an eligible timeout in a subsequent chart must not hide this failure.
+            assert diffs == [], {identity: diffs}
 
         if known:
             summary = ", ".join(f"{name} #{', #'.join(map(str, issues))}" for name, issues in sorted(known.items()))
             warnings.warn(KnownDivergenceWarning(f"{self.TITLE}: data differs, open issues: {summary}"), stacklevel=1)
-        assert found == {}, found
 
     def test_dashboard_copy_reads_back_like_the_original(self, client, original, chart_copies, unmodeled_copies,
                                                           dashboard_copy):

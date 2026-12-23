@@ -13,7 +13,7 @@ Requires the test stack with the public examples (SUPERSET_LOAD_EXAMPLES=1) and 
 
 Usage:
     SUPERSET_URL=... SUPERSET_USERNAME=... SUPERSET_PASSWORD=... \\
-        python bin/scripts/extract_ui_controls.py 6.1.0
+        python bin/scripts/extract_ui_controls.py 7.0.0rc3
 """
 import json
 import os
@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 
 from supersetapiplus.client import SupersetClient  # noqa: E402
 
-# Legacy plugins (useLegacyApi) do not call /api/v1/chart/data: their form_data is taken from the
+# Superset 6.1 legacy plugins (useLegacyApi) do not call /api/v1/chart/data: their form_data is taken from the
 # /api/v1/explore/form_data request Explore sends when it opens the chart.
 LEGACY = {"cal_heatmap"}
 # Every key the buildQuery port reads as a control, with a value valid on DATASET (cleaned_sales_data).
@@ -48,7 +48,10 @@ PROBE = {
     "rolling_type": "None", "row_limit": 100, "row_offset": 0, "secondary_metric": "count", "series": "deal_size",
     "series_columns": ["deal_size"], "series_limit": 10, "series_limit_metric": "count", "server_page_length": 10,
     "server_pagination": False, "show_empty_columns": True, "show_totals": False, "size": "count",
-    "sort_by_metric": True, "sort_x_axis": "alpha_asc", "sort_y_axis": "alpha_asc", "start_date_offset": "",
+    "sort_by_metric": True, "sort_by_series": True, "totals_aggregate": "ORIGINAL",
+    "resample_fill_time_range": True, "time_compare_full_range": True,
+    "domain_granularity": "month", "subdomain_granularity": "day", "transposePivot": True,
+    "sort_x_axis": "alpha_asc", "sort_y_axis": "alpha_asc", "start_date_offset": "",
     "time_compare": [], "time_grain_sqla": "P1D", "time_range": "No filter", "timeseries_limit_metric": "count",
     "truncate_metric": True, "whiskerOptions": "Tukey", "x": "count", "x_axis": "order_date", "x_axis_sort": "count",
     "x_axis_sort_asc": True, "y": "count",
@@ -57,7 +60,8 @@ PROBE = {
 # form_data) are probed again with each of these value sets; a key is a control if any probe sends it.
 # The x axis sort is shown for a non-temporal x axis without dimensions (isSortable, customControls.tsx).
 SHOWN_BY = ({"server_pagination": True, "query_mode": "raw", "columns": ["order_date"]},
-            {"x_axis": "deal_size", "groupby": [], "columns": []})
+            {"x_axis": "deal_size", "groupby": [], "columns": []},
+            {"time_compare": ["1 year ago"], "comparison_type": "values", "show_totals": True})
 SUFFIXED = {"mixed_timeseries": "_b"}  # the second query of the mixed chart reads the same keys with this suffix
 
 
@@ -73,9 +77,9 @@ def probe_params(viz_type: str, datasource: str, probe: dict) -> dict:
     return params
 
 
-def sent_form_data(page, url: str, viz_type: str, pk: int) -> dict:
+def sent_form_data(page, url: str, viz_type: str, pk: int, legacy: bool = True) -> dict:
     explore = f"{url}/explore/?slice_id={pk}"
-    if viz_type in LEGACY:
+    if legacy and viz_type in LEGACY:
         with page.expect_request(is_form_data_post, timeout=TIMEOUT_MS) as info:
             page.goto(explore)
         return json.loads(json.loads(info.value.post_data)["form_data"])
@@ -102,7 +106,7 @@ def main(version: str) -> None:
                     "datasource_id": dataset_id, "datasource_type": "table", "params": json.dumps(params)}).json()["id"]
                 page = context.new_page()  # a fresh page per probe: a reused one kept controls of the previous chart
                 try:
-                    sent = sent_form_data(page, url, viz_type, pk)
+                    sent = sent_form_data(page, url, viz_type, pk, legacy=int(version.split(".")[0]) < 7)
                 except PlaywrightTimeout:
                     if not variant:
                         raise

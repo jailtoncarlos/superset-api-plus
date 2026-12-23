@@ -11,6 +11,17 @@ Validation: the test stack runs the newest Superset 7.0 release (`7.0.0rc3` toda
 
 ## Changed
 
+* Query building follows the 7.0.0rc3 frontend shared query helpers, time-series/mixed/table/word-cloud/histogram
+  builders and operators (#62). Generated real browser fixtures cover 21 new-chart defaults, 22 representative
+  queries, 73 probed control keys across 21 types, and 80 public example charts; query comparisons remain exact. The Big Number temporal axis takes the
+  dataset default as its frontend control does. Pivot leaf columns now follow rows then columns (respecting
+  transpose); the remaining pivot model/default/grouping_sets migration is still #61, and new model controls #63.
+  The four stale-capture replay gaps for Sales, Slack, Video Game Sales and World Health are removed after real
+  data comparisons passed. USA Births Names keeps a strict gap only for the identified original frontend request timeout: the original frontend SQL's
+  SQLite 3.46.1 co-routine join plan exceeds the test stack's read timeout, so its full replay remains unverified.
+  Lookup, copy, other-chart and SDK-derived query timeouts still fail normally.
+  The pivot model's missing transposePivot=False default is a separate strict #61 gap; capture comparisons stay exact.
+
 * Target: Superset 7.0. `client.server_version` warns (`UnsupportedServerVersionWarning`) on a server whose major
   version is not 7; version `3.0.0.dev0` until the release (#85).
 * The OpenAPI conformance checks the requests against the 7.0.0rc3 specification. The fields 7.0 added that the
