@@ -543,7 +543,8 @@ class Charts(SoftDeleteRepository):
             columns=tuple(c["column_name"] for c in dataset.get("columns") or [] if c.get("is_dttm")),
             main=dataset.get("main_dttm_col")))
 
-    def get_chart_data(self, slice_id: int, dashboard_id: int | None = None) -> list[dict[str, Any]]:
+    def get_chart_data(self, slice_id: int, dashboard_id: int | None = None, *,
+                       dashboard: int | Dashboard | None = None) -> list[dict[str, Any]]:
         """
         Chart data computed by Superset from the saved query_context (GET /chart/{pk}/data/).
 
@@ -552,11 +553,17 @@ class Charts(SoftDeleteRepository):
 
         Args:
             slice_id: chart id.
-            dashboard_id: if given, checks that the chart belongs to this dashboard.
+            dashboard_id: legacy membership check; does not apply native-filter defaults.
+            dashboard: saved Dashboard or id whose scoped static defaults the server applies (7.0).
 
         Returns:
             list[dict]: one item per query of the query_context (`data`, `colnames`, `rowcount`...).
         """
+        context_id = dashboard.id if isinstance(dashboard, Dashboard) else dashboard
+        if dashboard is not None and (type(context_id) is not int or context_id <= 0):
+            raise ValidationError("Dashboard context must have a positive integer id.")
+        if dashboard_id is not None and context_id is not None and dashboard_id != context_id:
+            raise ValidationError("dashboard and dashboard_id must refer to the same dashboard.")
         chart = self.client.get(self.client.join_urls(self.base_url, slice_id)).json()["result"]
         if dashboard_id is not None and dashboard_id not in [int(d["id"]) for d in chart.get("dashboards") or []]:
             raise NotFound(f'Chart {slice_id} does not belong to dashboard {dashboard_id}.')
@@ -565,7 +572,10 @@ class Charts(SoftDeleteRepository):
                 f"Chart {slice_id} is a {chart['viz_type']} (legacy API): its /chart/{{id}}/data result is not what "
                 "the chart shows."), stacklevel=2)
         url = self.client.join_urls(self.base_url, slice_id, "data/")
-        results: list[dict[str, Any]] = self.client.get(url, params={"format": "json", "type": "full"}).json()["result"]
+        params: dict[str, Any] = {"format": "json", "type": "full"}
+        if context_id is not None:
+            params["filters_dashboard_id"] = context_id
+        results: list[dict[str, Any]] = self.client.get(url, params=params).json()["result"]
         return results
 
     def dashboard_ids(self, chart_id: int) -> list[int]:

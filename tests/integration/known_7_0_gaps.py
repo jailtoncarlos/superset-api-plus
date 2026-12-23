@@ -10,10 +10,6 @@ from .test_examples.references import OriginalFrontendQueryTimeout
 KNOWN_7_0_GAPS = {
     "test_dashboards.py::test_saving_a_chart_read_with_a_null_query_context_datasource_repairs_the_dashboard_datasets":
         "#136 (T-21): 7.0 no longer refuses a null query_context datasource",
-    "test_dashboards.py::test_dashboard_layout_and_native_filters_are_stored_as_built":
-        "#72 (T-19): 7.0 stores native filters differently",
-    "test_dashboards.py::test_time_filter_without_dataset_and_chart_scoped_filter_are_stored":
-        "#72 (T-19): chartsInScope of a chart scoped filter on 7.0",
     "test_dashboards.py::test_browser_check_reports_what_the_dashboard_shows":
         "#137 (T-22): the browser check reads the 6.1 dashboard DOM",
     "test_data.py::test_refresh_duplicate_and_get_or_create":

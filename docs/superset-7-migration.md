@@ -125,3 +125,15 @@ remains the default even when Public has Dashboard read permissions. The real in
 from GET requests (writes retain the anonymous CSRF session cookie), verifies the JWT user's creator subject and read/update behavior, and restores Public's
 original permission list in finally. Session mode remains available, including login_path for service accounts;
 Superset 6.1 permissive-Public deployments retain the documented session workaround.
+
+### Server-applied dashboard filter defaults (#72)
+
+`client.charts.get_chart_data(chart_id, dashboard=dashboard_or_id)` sends `filters_dashboard_id` so Superset
+applies in-scope static native-filter defaults. The result remains the existing list of query results. The
+older `dashboard_id` argument retains its membership-check behavior; conflicting arguments or an unsaved
+Dashboard are rejected before a request. Server status metadata remains available through the raw API response.
+
+Scope caches require charts associated with the saved dashboard, not merely present in position_json.
+Library-created dividers now have empty chartsInScope/tabsInScope, matching the 7.0 backend; read metadata stays
+lossless. Real tests compare stored scope membership, applied/not_applied statuses, filtered rows and an excluded
+chart. Both prior native-filter strict expected failures are removed after real passes.

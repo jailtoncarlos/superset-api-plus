@@ -159,6 +159,9 @@ class Metadata(ApiModel):
             if item.get("id") in self._library_filter_ids:
                 if item["id"] in self._filter_charts:  # excluded depends on the charts of the layout
                     item["scope"] = native_filters.chart_scope(self._filter_charts[item["id"]], layout.chart_ids())
+                if item.get("type") == "DIVIDER":
+                    item["chartsInScope"], item["tabsInScope"] = [], []
+                    continue
                 scope = item.get("scope") or native_filters.root_scope()
                 item["chartsInScope"], item["tabsInScope"] = layout.charts_and_tabs_in_scope(
                     scope.get("rootPath", []), scope.get("excluded", []))
