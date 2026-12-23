@@ -34,13 +34,15 @@ class Dashboard(ApiModel):
     PRESERVE_EXTRA_FIELDS: ClassVar[bool] = False
     # Fields accepted by the API (OpenAPI 7.0.0rc3: DashboardRestApi.post / DashboardRestApi.put).
     POST_FIELDS: ClassVar[tuple[str, ...]] = (
-        "certification_details", "certified_by", "css", "dashboard_title", "editors", "external_url",
+        "certification_details", "certified_by", "css", "dashboard_title", "description", "editors", "external_url",
         "is_managed_externally", "json_metadata", "position_json", "published", "slug", "theme_id", "viewers",
+        "uuid",
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
-        "certification_details", "certified_by", "css", "dashboard_title", "editors", "external_url",
+        "certification_details", "certified_by", "css", "dashboard_title", "description", "editors", "external_url",
         "is_managed_externally", "json_metadata", "position_json", "published", "slug", "tags", "theme_id",
         "viewers",
+        "uuid",
     )
 
     ID_REFERENCE_FIELDS: ClassVar[tuple[str, ...]] = ("editors", "viewers")
@@ -49,6 +51,7 @@ class Dashboard(ApiModel):
         "owners": ("editors", SubjectType.USER, True), "roles": ("viewers", SubjectType.ROLE, True)}
 
     dashboard_title: str = ''
+    description: str | None = None
 
     published: SerializableOptional[bool] = None
     id: int | None = None
@@ -57,8 +60,8 @@ class Dashboard(ApiModel):
     # Subjects who may edit or view the dashboard (Superset 7.0; viewers need the ENABLE_VIEWERS feature flag), as
     # read or their ids; sent as ids. editors absent on create unless set: Superset then makes the current user an
     # editor. owners and roles: deprecated, users and roles turned into editors and viewers when sent.
-    # Read-only (Superset 7.0 restores and purges archived objects by uuid; sending it is #69).
-    uuid: SerializableNotToJson[str | None] = None
+    # UUID is accepted on create/update in Superset 7.0 and returned by POST.
+    uuid: str | None = None
     editors: SerializableOptional[list[Any]] = None
     viewers: SerializableOptional[list[Any]] = None
     owners: SerializableNotToJson[list[Any] | None] = None

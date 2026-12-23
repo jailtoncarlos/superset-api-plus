@@ -71,11 +71,14 @@ class Chart(ApiModel):
         "cache_timeout", "certification_details", "certified_by", "dashboards", "datasource_id",
         "datasource_name", "datasource_type", "description", "editors", "external_url", "is_managed_externally",
         "params", "query_context", "query_context_generation", "slice_name", "viewers", "viz_type",
+        "uuid",
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "cache_timeout", "certification_details", "certified_by", "dashboards", "datasource_id",
         "datasource_type", "description", "editors", "external_url", "is_managed_externally", "params",
         "query_context", "query_context_generation", "slice_name", "tags", "viewers", "viz_type",
+        "uuid",
+        "normalization_changes",
     )
     # Superset 7.0: editors and viewers are subjects, read as objects and sent as ids; owners (users) is a deprecated
     # alias of editors.
@@ -93,6 +96,7 @@ class Chart(ApiModel):
     slice_name: str
     id: int | None = None
     description: str | None = None
+    normalization_changes: list[dict[str, Any]] | None = None
     viz_type: ChartType | None = None
 
     certification_details: str | None = None
@@ -115,8 +119,8 @@ class Chart(ApiModel):
     dashboards: SerializableNotToJson[list[Dashboard]] = Field(default_factory=list)
     # Subjects who may edit the chart (Superset 7.0), as read or their ids; absent on create unless set (Superset
     # then makes the current user an editor). owners: deprecated, users turned into editors when sent.
-    # Read-only (Superset 7.0 restores and purges archived objects by uuid; sending it is #69).
-    uuid: SerializableNotToJson[str | None] = None
+    # UUID is accepted on create/update in Superset 7.0 and returned by POST.
+    uuid: str | None = None
     editors: SerializableOptional[list[Any]] = None
     # Subjects who may view the chart (Superset 7.0, with the ENABLE_VIEWERS feature flag).
     viewers: SerializableOptional[list[Any]] = None
