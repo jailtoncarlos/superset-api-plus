@@ -152,7 +152,8 @@ def test_native_filters_follow_the_editor_structure_and_scopes():
     assert year["defaultDataMask"] == {"extraFormData": {}, "filterState": {}, "ownState": {}}
     assert course["targets"] == [{"datasetUuid": "dataset-uuid", "column": {"name": "course"}}]
     assert course["cascadeParentIds"] == [first.id] and course["controlValues"]["inverseSelection"] is True
-    for item in (divider, year, course):
+    assert divider["chartsInScope"] == [] and divider["tabsInScope"] == []
+    for item in (year, course):
         assert item["scope"] == {"rootPath": ["ROOT_ID"], "excluded": []}
         assert item["chartsInScope"] == [1, 2, 3]
         assert len(item["tabsInScope"]) == 3

@@ -243,6 +243,8 @@ table.add_simple_dimension("region")
 client.charts.add(table)
 
 rows = client.charts.get_chart_data(pie.id)[0]["data"]
+# On 7.0, apply scoped static native-filter defaults of a saved dashboard:
+# rows = client.charts.get_chart_data(pie.id, dashboard=dashboard)[0]["data"]
 ```
 
 Chart types with their own keys (see the table of supported types):

@@ -10,9 +10,8 @@ from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.core.types import SubjectType
 from supersetapiplus.dashboards.dashboards import Dashboard
 from supersetapiplus.dashboards.layout.sizing import BarsContent, Layout, TableContent, calibrated_profile, estimate_table
-from supersetapiplus.datasets import Dataset
-from supersetapiplus.resources.css_templates import CssTemplate
 from supersetapiplus.dashboards.native_filters import FilterType
+from supersetapiplus.datasets import Dataset
 from supersetapiplus.exceptions import (
     DashboardValidationError,
     NodePositionValidationError,
@@ -24,6 +23,7 @@ from supersetapiplus.exceptions import (
     UnprocessableEntityError,
 )
 from supersetapiplus.query_string import QueryOperator
+from supersetapiplus.resources.css_templates import CssTemplate
 
 from .conftest import URL, name_filter, new_chart, unique_name
 
@@ -271,6 +271,7 @@ def test_time_filter_without_dataset_and_chart_scoped_filter_are_stored(client, 
     meta.add_native_filter("Campus", dataset, "campus", charts=[first])
     dashboard.save()
 
+    client.dashboards.attach_charts(dashboard)
     period, campus = client.dashboards.get(dashboard.id).json_metadata.native_filter_configuration
     assert period["targets"] == [{}] and period["filterType"] == "filter_time"
     assert campus["scope"] == {"rootPath": ["ROOT_ID"], "excluded": [second.id]}
@@ -476,3 +477,29 @@ def test_browser_check_tells_apart_a_chart_placed_in_a_closed_and_an_open_tab(cl
             assert not item.shown
         elif item.component_id == shown.id:
             assert item.shown and item.scrolls is False
+
+
+def test_dashboard_context_applies_static_defaults_and_reports_scoped_filters(client, dataset, add_chart, add_dashboard):
+    first, second, dashboard = add_chart(), add_chart(), add_dashboard()
+    row = dashboard.reset_layout().add_row()
+    for chart in (first, second):
+        dashboard.position_json.add_chart(chart, parent=row, width=6)
+    selected = dashboard.json_metadata.add_native_filter("Selected campus", dataset, "campus",
+                                                          charts=[first], default_value=["North"])
+    unset = dashboard.json_metadata.add_native_filter("No default", dataset, "campus", charts=[first])
+    dashboard.save()
+    client.dashboards.attach_charts(dashboard)
+    read = client.dashboards.get(dashboard.id)
+    filters = {item["id"]: item for item in read.json_metadata.native_filter_configuration}
+    assert filters[selected.id]["chartsInScope"] == [first.id]
+    assert filters[unset.id]["chartsInScope"] == [first.id]
+    url = client.join_urls(client.charts.base_url, first.id, "data/")
+    response = client.get(url, params={"filters_dashboard_id": dashboard.id, "format": "json", "type": "full"}).json()
+    statuses = {item["id"]: item["status"] for item in response["dashboard_filters"]["filters"]}
+    assert statuses == {selected.id: "applied", unset.id: "not_applied"}
+    actual = client.charts.get_chart_data(first.id, dashboard=dashboard)
+    assert [item["data"] for item in actual] == [item["data"] for item in response["result"]]
+    assert {row["campus"] for row in actual[0]["data"]} == {"North"}
+    outside = client.get(client.join_urls(client.charts.base_url, second.id, "data/"),
+                         params={"filters_dashboard_id": dashboard.id}).json()
+    assert outside["dashboard_filters"]["filters"] == []
