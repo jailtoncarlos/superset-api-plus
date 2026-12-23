@@ -17,6 +17,7 @@ from supersetapiplus.exceptions import (
 from supersetapiplus.transport.http import RequestHandler
 
 from .conftest import PASSWORD, URL, USERNAME, new_client, only_test_stack, unique_name
+from .server_version import is_superset_7
 
 
 @pytest.fixture(scope="module")
@@ -55,13 +56,22 @@ def test_role_without_permission_is_403(gamma_user):
 
 @only_test_stack
 def test_error_list_body_is_mapped_by_status(gamma_user, add_chart):
-    """403 with a SIP-40 body ({"errors": [...]}) becomes ForbiddenError, keeping the error list."""
+    """Keep the actual permission-denial body: FAB 5.3 message on 7.0, SIP-40 on 6.1."""
     chart = add_chart()
     gamma = new_client(username=gamma_user[0], password=gamma_user[1])
 
     with pytest.raises(ForbiddenError) as info:  # the Gamma role has no access to the dataset
         gamma.post(gamma.join_urls(gamma.charts.base_url, "data"), json=chart.ui_query_context())
-    assert info.value.response.status_code == 403 and info.value.errors, "the SIP-40 error list is kept"
+    error = info.value
+    assert error.response.status_code == 403
+    if is_superset_7(gamma):
+        # @protect on ChartDataRestApi.data delegates denial to FAB 5.3 BaseApi.response_403.
+        assert error.response.json() == {"message": "Forbidden"}
+        assert error.message == "Forbidden"
+        assert error.errors is None and error.superset_errors == []
+    else:
+        assert error.errors, "the SIP-40 error list is kept"
+        assert error.errors == error.response.json()["errors"]
 
 
 def test_missing_object_is_404(client):
