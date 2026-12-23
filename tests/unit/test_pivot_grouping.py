@@ -55,3 +55,10 @@ def test_additive_context_omits_grouping_sets_and_non_additive_deduplicates_labe
     assert "grouping_sets" not in query_context_for({**base, "metrics": [additive]})["queries"][0]
     query = query_context_for({**base, "metrics": ["saved_metric"]})["queries"][0]
     assert query["grouping_sets"] == [[], ["same"], ["same"], ["same"]]
+
+
+@pytest.mark.parametrize("generic,expected", [(False, False), (True, False), ("0", False), (0, True), (None, False)])
+def test_min_max_numeric_column_check_matches_javascript_strict_equality(generic, expected):
+    for aggregate in ("MIN", "MAX"):
+        assert client_aggregatable({"expressionType": "SIMPLE", "aggregate": aggregate,
+                                    "column": {"type_generic": generic}}) is expected

@@ -10,7 +10,8 @@ def client_aggregatable(metric: object) -> bool:
     if aggregate in ("SUM", "COUNT"):
         return True
     column = metric.get("column")
-    return aggregate in ("MIN", "MAX") and isinstance(column, dict) and column.get("type_generic") == 0
+    generic = column.get("type_generic") if isinstance(column, dict) else None
+    return aggregate in ("MIN", "MAX") and not isinstance(generic, bool) and generic == 0
 
 
 def prefixes(dimensions: list[Any], totals: bool, subtotals: bool) -> list[list[Any]]:
