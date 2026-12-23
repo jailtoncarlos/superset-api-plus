@@ -175,7 +175,9 @@ def choice_controls(version: str) -> list[tuple[str, str, str]]:
     """The `CHOICES` entries of a Superset version: controls and plugin paths that changed between versions."""
     calendar = CALENDAR_CONTROL_PANEL.format(
         plugin="legacy-plugin-chart-calendar" if before_7(version) else "plugin-chart-calendar")
-    return [*CHOICES, *(CHOICES_BEFORE_7 if before_7(version) else []),
+    return [*CHOICES, *(CHOICES_BEFORE_7 if before_7(version) else [
+                ("table.totals_aggregate", "superset-frontend/plugins/plugin-chart-table/src/controlPanel.tsx",
+                 "totals_aggregate")]),
             *((key, calendar, control) for key, control in CALENDAR_CONTROLS)]
 
 
@@ -206,6 +208,20 @@ CONST_CHOICES = [
     ("table.percent_metric_calculation", "superset-frontend/plugins/plugin-chart-table/src/controlPanel.tsx",
      "percentMetricCalculationControl"),
 ]
+
+
+def frontend_enums(version: str) -> list[tuple[str, str]]:
+    """Frontend enums available in the target version."""
+    return [*FRONTEND, *([] if before_7(version) else [
+        ("superset-frontend/plugins/plugin-chart-echarts/src/Timeseries/types.ts", "BarValueLabelPosition")])]
+
+
+def constant_choices(version: str) -> list[tuple[str, str, str]]:
+    """Named choice controls available in the target version."""
+    controls = "superset-frontend/plugins/plugin-chart-echarts/src/controls.tsx"
+    return [*CONST_CHOICES, *([] if before_7(version) else [
+        ("echarts.label_position", controls, "labelPositionControl"),
+        ("echarts.tooltipTruncation", controls, "tooltipTruncationControl")])]
 
 
 COMMIT_URL = "https://api.github.com/repos/{repository}/commits/{ref}"
@@ -457,9 +473,9 @@ def main(version: str) -> None:
         "superset_version": version,
         "backend": {cls: python_enum(source(file), cls) for file, cls in backend_enums(version)},
         "schemas": {cls: schema_fields(source(file), cls) for file, cls in SCHEMAS},
-        "frontend": {name: typescript_enum(source(file), name) for file, name in FRONTEND},
+        "frontend": {name: typescript_enum(source(file), name) for file, name in frontend_enums(version)},
         "choices": {**{key: control_choices(source(file), control) for key, file, control in choice_controls(version)},
-                    **{key: const_choices(source(file), name) for key, file, name in CONST_CHOICES},
+                    **{key: const_choices(source(file), name) for key, file, name in constant_choices(version)},
                     **{key: array_choices(source(file), name) for key, file, name in ARRAY_CHOICES}},
         "numeric_enums": {name: numeric_enum(source(file), name) for file, name in NUMERIC_ENUMS},
         "object_keys": {name: object_keys(source(file), name) for file, name in OBJECT_KEYS},

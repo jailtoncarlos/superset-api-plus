@@ -19,6 +19,10 @@ class MetricType(StringEnum):
     MIN = "MIN"
     SUM = "SUM"
 
+    STDDEV_SAMP = "STDDEV_SAMP"
+    VAR_SAMP = "VAR_SAMP"
+    MEDIAN = "MEDIAN"
+
 class ColumnType(StringEnum):
     BASE_AXIS = 'BASE_AXIS'
     SERIES = 'SERIES'
@@ -46,6 +50,8 @@ class ResultFormat(StringEnum):
     JSON = 'json'
     XLSX = 'xlsx'
 
+    ARROW = "arrow"  # Superset 7.0.
+
 class ResultType(StringEnum):
     """superset/common/chart_data.py ChartDataResultType (6.1.0)."""
     COLUMNS = 'columns'
@@ -71,3 +77,37 @@ class PercentMetricCalculation(StringEnum):
     """Table percent_metric_calculation (plugin-chart-table controlPanel, Superset 6.1.0)."""
     ROW_LIMIT = 'row_limit'
     ALL_RECORDS = 'all_records'
+
+
+class TotalsAggregate(StringEnum):
+    """Table summary aggregation (7.0 controlPanel.tsx totals_aggregate)."""
+    ORIGINAL = "ORIGINAL"
+    SUM = "SUM"
+    AVG = "AVG"
+
+
+class LabelPosition(StringEnum):
+    """ECharts labelPositionControl choices, Superset 7.0."""
+    AUTO = "auto"
+    TOP = "top"
+    INSIDE = "inside"
+    BOTTOM = "bottom"
+    LEFT = "left"
+    RIGHT = "right"
+
+
+class TooltipTruncation(StringEnum):
+    """ECharts tooltipTruncationControl choices, Superset 7.0."""
+    OFF = "off"
+    END = "end"
+    START = "start"
+    MIDDLE = "middle"
+
+
+class BarValueLabelPosition(StringEnum):
+    """ECharts Timeseries/types.ts BarValueLabelPosition, Superset 7.0."""
+    AUTO = "auto"
+    INSIDE_END = "insideEnd"
+    OUTSIDE_END = "outsideEnd"
+    INSIDE_CENTER = "insideCenter"
+    INSIDE_BASE = "insideBase"

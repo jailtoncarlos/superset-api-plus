@@ -205,6 +205,20 @@
    "week",
    "month"
   ],
+  "echarts.label_position": [
+   "auto",
+   "top",
+   "inside",
+   "bottom",
+   "left",
+   "right"
+  ],
+  "echarts.tooltipTruncation": [
+   "off",
+   "end",
+   "start",
+   "middle"
+  ],
   "echarts.xAxisLabelRotation": [
    0,
    45,
@@ -234,6 +248,11 @@
   "table.percent_metric_calculation": [
    "row_limit",
    "all_records"
+  ],
+  "table.totals_aggregate": [
+   "ORIGINAL",
+   "SUM",
+   "AVG"
   ]
  },
  "config": {
@@ -319,6 +338,13 @@
    "Formula": "FORMULA",
    "Interval": "INTERVAL",
    "Timeseries": "TIME_SERIES"
+  },
+  "BarValueLabelPosition": {
+   "Auto": "auto",
+   "InsideBase": "insideBase",
+   "InsideCenter": "insideCenter",
+   "InsideEnd": "insideEnd",
+   "OutsideEnd": "outsideEnd"
   },
   "Clauses": {
    "Having": "HAVING",

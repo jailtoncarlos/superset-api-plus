@@ -1,4 +1,3 @@
-
 # supersetapiplus/charts/mixed_timeseries.py
 from typing import Any, ClassVar
 
@@ -9,7 +8,7 @@ from supersetapiplus.charts.echart_options import EChartOptionsChartMixin, EChar
 from supersetapiplus.charts.options import Option
 from supersetapiplus.charts.queries import Query, QueryFormColumn
 from supersetapiplus.charts.query_context import QueryContext
-from supersetapiplus.charts.types import ChartType, ComparisonType, TimeGrain
+from supersetapiplus.charts.types import ChartType, ComparisonType, LabelPosition, TimeGrain, TooltipTruncation
 from supersetapiplus.core.typing import SerializableOptional
 
 
@@ -21,6 +20,13 @@ class MixedTimeseriesOption(EChartOptionsMixin, Option):
     """
     # Dimensions are optional in the UI (a table in raw mode or with metrics only, mixed series, pivot rows).
     _require_groupby: ClassVar[bool] = False
+    axisTicks: bool = True
+    gridlines: bool = True
+    tooltipTruncation: TooltipTruncation = Field(default_factory=lambda: TooltipTruncation.END)
+    label_position: LabelPosition = Field(default_factory=lambda: LabelPosition.AUTO)
+    label_positionB: LabelPosition = Field(default_factory=lambda: LabelPosition.AUTO)
+    resample_fill_time_range: bool = False
+    resample_fill_time_range_b: bool = False
     viz_type: ChartType = Field(default_factory=lambda: ChartType.MIXED_TIMESERIES)
     # X axis shared by both queries: a column name or an AdhocColumn; absent until set (the UI proposes the
     # dataset's time column, and the backend requires a datetime column when it is absent).

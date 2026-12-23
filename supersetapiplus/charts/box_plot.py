@@ -22,6 +22,7 @@ class BoxPlotOption(Option):
     `groupby` holds the dimensions (one box per value) and `columns` the "Distribute across" columns, whose
     values are the points of each box (the UI proposes the dataset's time column).
     """
+    y_axis_slider: bool = False
     viz_type: ChartType = Field(default_factory=lambda: ChartType.BOX_PLOT)
     # Dimensions are optional in the UI (one box when empty).
     _require_groupby: ClassVar[bool] = False

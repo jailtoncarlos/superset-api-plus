@@ -18,7 +18,6 @@ from pathlib import Path
 import pytest
 
 import supersetapiplus
-from supersetapiplus.dashboards.layout.sizing import ChartShape, SizingMode
 from supersetapiplus import query_string as Q
 from supersetapiplus.charts import types as T
 from supersetapiplus.core import types as B
@@ -26,12 +25,10 @@ from supersetapiplus.dashboards import layout as L
 from supersetapiplus.dashboards import metadata as M
 from supersetapiplus.dashboards import native_filters as NF
 from supersetapiplus.dashboards.layout.legacy import items as IP
+from supersetapiplus.dashboards.layout.sizing import ChartShape, SizingMode
 
-OFFICIAL = json.loads((Path(__file__).parent.parent / "fixtures" / "superset_enums_6.1.0.json").read_text())
+OFFICIAL = json.loads((Path(__file__).parent.parent / "fixtures" / "superset_enums_7.0.0rc3.json").read_text())
 BACKEND, FRONTEND, CHOICES = OFFICIAL["backend"], OFFICIAL["frontend"], OFFICIAL["choices"]
-# Enums that exist only from Superset 7.0 are checked against the 7.0 excerpt; T-10 (#63) moves every enum to it.
-BACKEND_7 = json.loads((Path(__file__).parent.parent / "fixtures" / "superset_enums_7.0.0rc3.json").read_text())[
-    "backend"]
 
 
 def official(group: dict, name: str) -> set:
@@ -52,7 +49,7 @@ SOURCES = {
     T.ResultFormat: official(BACKEND, "ChartDataResultFormat"),
     T.ResultType: official(BACKEND, "ChartDataResultType"),
     T.GenericDataType: official(BACKEND, "GenericDataType"),
-    B.SubjectType: official(BACKEND_7, "SubjectType"),
+    B.SubjectType: official(BACKEND, "SubjectType"),
     T.ComparisonType: official(FRONTEND, "ComparisonType"),
     T.AnnotationType: official(FRONTEND, "AnnotationType"),
     T.AnnotationSourceType: official(FRONTEND, "AnnotationSourceType"),
@@ -85,9 +82,15 @@ SOURCES = {
     T.ColumnType: set(OFFICIAL["unions"]["Column.columnType"]),
     T.HorizontalAlignType: set(OFFICIAL["unions"]["ColumnConfig.horizontalAlign"]),
     T.CurrencyPositionType: set(OFFICIAL["value_options"]["CURRENCY_SYMBOL_POSITION_OPTIONS"]),
-    T.PivotAggregateFunction: set(CHOICES["pivot_table_v2.aggregateFunction"]),
+    # #61 owns the removed pivot control; retain its legacy enum contract until that migration.
+    T.PivotAggregateFunction: set(json.loads((Path(__file__).parent.parent / "fixtures" /
+        "superset_enums_6.1.0.json").read_text())["choices"]["pivot_table_v2.aggregateFunction"]),
     T.OrderType: set(CHOICES["pivot_table_v2.rowOrder"]),
     T.LabelRotation: set(CHOICES["echarts.xAxisLabelRotation"]),
+    T.LabelPosition: set(CHOICES["echarts.label_position"]),
+    T.TooltipTruncation: set(CHOICES["echarts.tooltipTruncation"]),
+    T.BarValueLabelPosition: official(FRONTEND, "BarValueLabelPosition"),
+    T.TotalsAggregate: set(CHOICES["table.totals_aggregate"]),
     T.PercentMetricCalculation: set(CHOICES["table.percent_metric_calculation"]),
     T.WhiskerOptions: set(CHOICES["box_plot.whiskerOptions"]),
     T.CalendarDomain: set(CHOICES["cal_heatmap.domain_granularity"]),

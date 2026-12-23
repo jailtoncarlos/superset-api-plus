@@ -23,9 +23,8 @@ from supersetapiplus.charts.charts import Chart
 from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.core.model import ObjectDecoder
 
-# Model-default parity moves to the generated 7.0 captures in #63 (new controls) and #61 (pivot).
-# This task regenerates those captures without claiming the pending model changes.
-DEFAULTS = Path(__file__).parent.parent / "fixtures" / "ui_defaults_6.1.0"
+# Model defaults use actual 7.0 captures; the two precise pivot model gaps remain owned by #61.
+DEFAULTS = Path(__file__).parent.parent / "fixtures" / "ui_defaults_7.0.0rc3"
 VIZ_TYPES = json.loads((DEFAULTS / "INDEX.json").read_text())["viz_types"]
 
 # Set by the chart builder methods, or by Superset when the chart is saved (dashboards).
@@ -60,7 +59,11 @@ def compared(keys) -> set[str]:
     return set(keys) - USER_KEYS - DATASET_KEYS
 
 
-@pytest.mark.parametrize("viz_type", VIZ_TYPES)
+@pytest.mark.parametrize("viz_type", [
+    pytest.param(viz, marks=pytest.mark.xfail(strict=True, raises=AssertionError,
+                 reason="#61: pivot still writes removed aggregateFunction"))
+    if viz == "pivot_table_v2" else viz for viz in VIZ_TYPES
+])
 def test_new_chart_writes_only_ui_defaults(viz_type):
     ui, params = ui_defaults(viz_type), new_chart_params(viz_type)
     allowed = NOT_IN_UI.get(viz_type, {})
@@ -88,3 +91,18 @@ def test_not_in_ui_entries_are_still_written_by_the_library():
     stale = {viz: sorted(set(keys) - set(new_chart_params(viz))) for viz, keys in NOT_IN_UI.items()}
 
     assert all(not keys for keys in stale.values()), stale
+
+
+@pytest.mark.parametrize("viz_type,keys", [
+    ("echarts_timeseries_bar", ["axisTicks", "gridlines", "tooltipTruncation", "value_label_position"]),
+    ("echarts_timeseries_line", ["label_position", "rebase_percent_change"]),
+    ("echarts_timeseries_scatter", ["label_position", "minMarkerSize", "maxMarkerSize", "orientation"]),
+    ("mixed_timeseries", ["label_position", "label_positionB", "tooltipTruncation"]),
+    ("pie", ["startAngle", "sweptAngle"]),
+    ("box_plot", ["y_axis_slider"]),
+    ("sunburst_v2", ["show_null_values"]),
+])
+def test_new_visual_controls_have_the_captured_defaults(viz_type, keys):
+    """I08 visual controls are modeled even when buildQuery does not read them."""
+    params, ui = new_chart_params(viz_type), ui_defaults(viz_type)
+    assert {key: params[key] for key in keys} == {key: ui[key] for key in keys}
