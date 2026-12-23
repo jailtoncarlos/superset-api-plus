@@ -474,6 +474,12 @@
    "Aggregate": "aggregate",
    "Raw": "raw"
   },
+  "ShowValuesAsEnum": {
+   "ACTUAL": "actual",
+   "PERCENT_OF_COLUMN": "percent_col",
+   "PERCENT_OF_ROW": "percent_row",
+   "PERCENT_OF_TOTAL": "percent_total"
+  },
   "SortSeriesType": {
    "Avg": "avg",
    "Max": "max",

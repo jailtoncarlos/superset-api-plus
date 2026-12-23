@@ -287,3 +287,11 @@ class AnnotationStyle(StringEnum):
     DASHED = 'dashed'
     LONG_DASHED = 'longDashed'
     DOTTED = 'dotted'
+
+
+class ShowValuesAs(StringEnum):
+    """Pivot ShowValuesAsEnum in the Superset 7.0 plugin's types.ts."""
+    ACTUAL = "actual"
+    PERCENT_OF_ROW = "percent_row"
+    PERCENT_OF_COLUMN = "percent_col"
+    PERCENT_OF_TOTAL = "percent_total"

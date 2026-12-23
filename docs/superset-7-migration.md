@@ -78,3 +78,16 @@ The enum extractor keeps its 6.1 paths and adds the new sources only for 7.0.
 
 The removed pivot aggregate control and pivot model defaults remain tracked separately in #61. Their exact
 UI-default mismatches remain strict expected failures; other chart/default comparisons use the real 7.0 captures.
+
+### Pivot model and non-additive rollups (#61)
+
+New pivot charts omit the removed `aggregateFunction` control and use `showValuesAs="actual"`,
+`transposePivot=False` and the captured subtotal-position defaults. The legacy aggregate enum/attribute remains
+available so reading and writing old stored params preserves their values.
+
+The query port emits ordered `grouping_sets` for non-additive metrics, including enabled totals/subtotals and
+percent denominator levels. Only SIMPLE SUM/COUNT and numeric MIN/MAX metrics use frontend rollup reduction.
+Saved metrics, SQL metrics and other aggregates require database rollups. Transpose, combined metrics and
+repeated dimension labels follow the official plugin's rules. The leaf dimension emission order already
+implemented in #62 is retained. A real Chromium capture on a synthetic AVG pivot and real saved-chart replay
+verify the new query against the 7.0 frontend and backend; 6.1 fixtures remain unchanged.

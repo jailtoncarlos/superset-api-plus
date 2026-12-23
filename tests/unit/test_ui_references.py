@@ -55,7 +55,9 @@ def test_new_pivot_has_ui_defaults_and_serializes():
     data = option.to_dict()
 
     assert str(option.viz_type) == "pivot_table_v2"
-    assert str(option.aggregateFunction) == "Sum"
+    assert "aggregateFunction" not in data
+    assert data["showValuesAs"] == "actual"
+    assert data["transposePivot"] is False
     assert option.combineMetric is False
     assert "currency_format" not in data or data["currency_format"] is None
 
