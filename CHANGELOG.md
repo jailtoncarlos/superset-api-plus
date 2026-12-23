@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Unreleased
+
+### Added
+
+* `Dashboard.set_label_colors_table()` fills categorical label colors reproducibly, reserves explicit
+  colors, and identifies labels shared by charts. Allocation fails explicitly when its palette is exhausted.
+
 ## 2.8.0 (2026-11-28)
 
 Features asked by the dashboard built in code (#638): scatter and Handlebars charts with formula annotation layers

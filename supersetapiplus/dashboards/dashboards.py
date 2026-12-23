@@ -1,5 +1,6 @@
 """Dashboards."""
 import json
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar
 
 from pydantic import Field
@@ -9,6 +10,7 @@ from typing_extensions import Self
 from supersetapiplus.core.api_model import ApiModel
 from supersetapiplus.core.references import SavedChart
 from supersetapiplus.core.typing import SerializableOptional
+from supersetapiplus.dashboards.colors import ColorRule, label_color_table, stable_label_color
 from supersetapiplus.dashboards.layout import DashboardLayout, Height, LayoutParent
 from supersetapiplus.dashboards.layout.sizing import BarsContent, TableContent
 from supersetapiplus.dashboards.metadata import Metadata
@@ -92,6 +94,19 @@ class Dashboard(ApiModel):
             theme = data["theme"]
             self.__dict__["theme_id"] = theme.get("id") if isinstance(theme, dict) else None
             self._unbind_theme = False
+
+    def set_label_colors_table(self, labels_by_chart: Mapping[int, Sequence[str]],
+                               rule: ColorRule = stable_label_color) -> None:
+        """Fill categorical colors from chart labels using the configured scheme domain.
+
+        Explicit label colors are preserved and reserved. Allocation is deterministic and raises
+        ValueError when a chart cannot receive distinct colors. Nothing is changed on failure.
+        Word clouds include all query words; editors may still store the smaller visible set.
+        """
+        table, shared = label_color_table(labels_by_chart, self.json_metadata.color_scheme_domain,
+                                         self.json_metadata.label_colors, rule)
+        self.json_metadata.map_label_colors = table
+        self.json_metadata.shared_label_colors = shared
 
     def set_theme(self, theme: Theme | int | None) -> None:
         """Binds the dashboard to a theme (a saved Theme or its id), or unbinds it with None; sent on the next

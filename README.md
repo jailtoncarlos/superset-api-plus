@@ -346,6 +346,24 @@ for charts without categorical colors (tables, big numbers, heatmaps); `dashboar
 chart of a dashboard. They are what the dashboard's `map_label_colors` and `shared_label_colors` must cover. A word
 cloud colors only the words that fit on the screen, so all the words of its query are returned.
 
+Fill the label table explicitly after choosing the scheme, so labels keep the same colors across builds:
+
+```python
+dashboard.json_metadata.set_color_scheme("supersetColors")
+labels = client.dashboard_colors.dashboard_labels(dashboard.id)
+dashboard.set_label_colors_table(labels)
+dashboard.save()
+```
+
+The default rule hashes each label and allocates in sorted label order, avoiding colors already assigned
+within the same chart. Explicit `label_colors` remain separate and their colors are reserved (ignoring
+case). Shared labels are counted once per chart. A custom `rule(label, available_colors)` may choose one
+of the available colors. Allocation raises `ValueError` without changing the table when no color remains;
+the deterministic greedy algorithm can also reject overlapping charts that another allocation could color.
+Use a larger palette in that case. Rebuild the table after changing the scheme or labels.
+A word cloud includes every query word, while the frontend compares only words fitting the screen;
+editors may still send a successful color-table PUT, while viewers cannot save that smaller set.
+
 ### Dashboard themes
 
 A Superset 6.1 theme (an Ant Design configuration) can be bound to one dashboard. Its ECharts override tokens change

@@ -130,3 +130,69 @@ def test_an_instance_scheme_takes_its_colors_and_no_scheme_clears_the_domain():
     assert (metadata.color_scheme, metadata.color_scheme_domain) == ("", [])
     with pytest.raises(ValueError, match="unknown categorical color scheme"):
         metadata.set_color_scheme("instanceColors")
+
+
+def test_label_table_is_deterministic_and_counts_distinct_charts():
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("custom", colors=["#AA0000", "#00BB00", "#0000CC"])
+    dashboard.json_metadata.label_colors = {"fixed": "#aa0000"}
+    dashboard.set_label_colors_table({2: ["b", "a", "a"], 1: ["fixed", "a"]})
+    first = dashboard.json_metadata.map_label_colors.copy()
+    assert first["a"] != first["b"]
+    assert "fixed" not in first
+    assert "#aa0000" not in first.values()
+    assert dashboard.json_metadata.shared_label_colors == ["a"]
+    dashboard.set_label_colors_table({1: ["a", "fixed"], 2: ["a", "b"]})
+    assert dashboard.json_metadata.map_label_colors == first
+
+
+def test_label_table_failure_keeps_previous_metadata():
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("custom", colors=["#abc"])
+    dashboard.json_metadata.map_label_colors = {"previous": "#abc"}
+    with pytest.raises(ValueError, match="larger palette"):
+        dashboard.set_label_colors_table({1: ["a", "b"]})
+    assert dashboard.json_metadata.map_label_colors == {"previous": "#abc"}
+    with pytest.raises(ValueError, match="color rule"):
+        dashboard.set_label_colors_table({1: ["a"]}, rule=lambda label, palette: "invalid")
+
+
+def test_empty_labels_clear_the_table_and_shared_labels():
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.map_label_colors = {"old": "#abc"}
+    dashboard.json_metadata.shared_label_colors = ["old"]
+    dashboard.set_label_colors_table({})
+    assert dashboard.json_metadata.map_label_colors == {}
+    assert dashboard.json_metadata.shared_label_colors == []
+
+
+def test_overlapping_charts_reserve_colors_for_every_neighbor():
+    from supersetapiplus.dashboards.colors import label_color_table
+    labels = {1: ["a", "b"], 2: ["b", "c"], 3: ["a", "c"]}
+    palette = ["#aa0000", "#00bb00", "#0000cc"]
+    table, shared = label_color_table(labels, palette, {}, lambda label, choices: choices[0])
+    assert len(set(table.values())) == 3
+    assert shared == ["a", "b", "c"]
+    assert label_color_table(dict(reversed(list(labels.items()))), palette, {},
+                             lambda label, choices: choices[0]) == (table, shared)
+    with pytest.raises(ValueError, match="larger palette"):
+        label_color_table(labels, palette[:2], {})
+
+
+def test_all_reserved_palette_colors_fail_but_explicit_only_labels_need_no_palette():
+    from supersetapiplus.dashboards.colors import label_color_table
+    assert label_color_table({1: ["fixed"]}, [], {"fixed": "#abc"}) == ({}, [])
+    with pytest.raises(ValueError, match="larger palette"):
+        label_color_table({1: ["new"]}, ["#ABC"], {"fixed": "#abc"})
+
+
+def test_table_round_trip_keeps_explicit_and_shared_labels():
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("supersetColors")
+    dashboard.set_label_colors_table({1: ["a", "b"], 2: ["b", "c"]})
+    stored = Dashboard.from_json(dashboard.to_dict())
+    assert stored.json_metadata.to_dict() == dashboard.json_metadata.to_dict()
