@@ -160,3 +160,16 @@ The existing script generated and verified sizing_profile_7.0.0.json in Chromium
 /version endpoint reports normalized 7.0.0. Provenance records browser, font, viewports, theme, public dataset,
 policy and minimum-height verification. That profile is now the branch default; the generated 6.1 profile remains
 unchanged and explicitly loadable. No hand-adjusted geometry or arbitrary tolerance increase is used.
+
+### Physical dataset lookup and catalog identity (#138)
+
+The pinned 7.0 API's schema-qualified get_or_create lookup uses the catalog supplied literally, including null,
+while CreateDatasetCommand fills an omitted catalog from the database default. On the local stack, creation
+succeeds but repeating the omitted-catalog lookup returns 422 already-exists. Reusing the catalog returned by
+creation makes the full-identity lookup succeed. The SDK does not guess a catalog or hide unrelated 422 errors.
+
+The local SQLite metadata schema also retains legacy UNIQUE(table_name); the historical Superset migration
+attempts unsupported constraint alteration and suppresses its exception. No metadata schema or server migration
+was changed here. The real refresh/duplicate/create/repeat test now uses the normalized returned catalog and
+passes without its old expected-failure marker. The omitted-catalog upstream defect and legacy constraint
+remain unresolved; upstream reporting requires a separately authorized issue, so complete acceptance is open.
