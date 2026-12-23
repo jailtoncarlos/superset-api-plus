@@ -104,3 +104,16 @@ New dashboard metadata omits legacy `filter_scopes` and includes the 7.0 `expand
 absence. The backend `async_mode` choices are represented by `DashboardAsyncMode` and extracted from the
 pinned schema. Export/import checks recognize `tags.yaml` as a bundle sidecar rather than an independently
 imported resource. Misc Charts scope ordering remains a separate #53 compatibility dependency.
+
+### Managed resources and input validation (#67)
+
+Chart, dashboard and dataset PUT schemas accept `is_managed_externally` for wire compatibility but discard it
+(`superset/utils/schema.py`, `DiscardIsManagedExternallyMixin`). Their update payloads therefore omit the
+flag; reading it and lossless serialization retain it. Creation fields and database behavior are unchanged.
+Already externally managed entities reject updates (including dataset refresh and version restore) with 403,
+reported as `ForbiddenError`; clearing the flag in a PUT cannot bypass that server policy.
+
+The 7.0 server validates dashboard CSS and chart/dashboard external URLs. External URLs must be absolute HTTP
+or HTTPS URLs with a host; invalid schemes and relative URLs are rejected. Dashboard CSS rejects executable
+constructs such as expression(), script URL schemes and dangerous imports. These checks remain authoritative
+on the server, whose validation errors are surfaced by the client; no local CSS parser is introduced.
