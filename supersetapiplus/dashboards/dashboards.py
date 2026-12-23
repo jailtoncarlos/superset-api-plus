@@ -217,6 +217,7 @@ class Dashboards(SoftDeleteRepository):
         for key, value in result.items():
             if key in field_names:
                 setattr(obj, key, json.loads(value or "{}") if key in obj.JSON_FIELDS else value)
+        obj.mark_references_read(result)
         if isinstance(obj, Dashboard):
             obj._read_theme(result)
 
