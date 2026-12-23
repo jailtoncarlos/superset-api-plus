@@ -2,9 +2,9 @@
 
 References, both captured from Explore on the test stack with the examples (never built by the library):
 
-- tests/fixtures/example_query_contexts_6.1.0.json: for each example chart, the params Superset stores, the temporal
+- tests/fixtures/example_query_contexts_7.0.0rc3.json: for each example chart, the params Superset stores, the temporal
   columns of its dataset and the queries Explore sends (bin/scripts/extract_example_query_contexts.py);
-- tests/fixtures/ui_controls_6.1.0.json: the keys read by buildQuery that are controls of each viz_type
+- tests/fixtures/ui_controls_7.0.0rc3.json: the keys read by buildQuery that are controls of each viz_type
   (bin/scripts/extract_ui_controls.py).
 
 Each issue fixed here has a test built on a chart read from Superset with legacy or incomplete params.
@@ -16,14 +16,14 @@ from pathlib import Path
 import pytest
 
 from supersetapiplus.charts.charts import Chart
-from supersetapiplus.charts.types import FilterOperatorType
 from supersetapiplus.charts.explore import PROBED_KEYS, QUERY_CONTROLS, DatasetTime, explore_form_data
+from supersetapiplus.charts.types import FilterOperatorType
 from supersetapiplus.core.datasource import DataSource
 from tests.integration.test_examples.references import portable
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
-CAPTURES = json.loads((FIXTURES / "example_query_contexts_6.1.0.json").read_text())["charts"]
-CONTROLS = json.loads((FIXTURES / "ui_controls_6.1.0.json").read_text())
+CAPTURES = json.loads((FIXTURES / "example_query_contexts_7.0.0rc3.json").read_text())["charts"]
+CONTROLS = json.loads((FIXTURES / "ui_controls_7.0.0rc3.json").read_text())
 
 
 def read_chart(params: dict, viz_type: str | None = None) -> Chart:
@@ -187,3 +187,34 @@ def test_default_time_filter_is_not_added_twice_nor_to_legacy_or_read_charts():
     assert [f["comparator"] for f in time_filters(with_filter)] == ["Last week"]
     assert time_filters(legacy) == []
     assert json.loads(read.to_json()["params"])["adhoc_filters"] == []
+
+
+
+def test_new_time_comparison_and_resample_controls_reach_the_query():
+    chart = read_chart({"viz_type": "echarts_timeseries_line", "x_axis": "day", "metrics": ["count"],
+                        "time_compare": ["1 year ago"], "comparison_type": "values",
+                        "time_compare_full_range": True, "resample_method": "asfreq", "resample_rule": "1D",
+                        "resample_fill_time_range": True})
+    chart._dataset_time = DatasetTime(("day",), "day")
+    query = chart.ui_query_context()["queries"][0]
+    assert query["time_compare_full_range"] is True
+    resample = next(rule for rule in query["post_processing"] if rule["operation"] == "resample")
+    assert resample["options"]["fill_time_range"] is True
+
+
+def test_calendar_subdomain_is_a_captured_control_on_api_v1():
+    chart = read_chart({"viz_type": "cal_heatmap", "granularity_sqla": "day", "metrics": ["count"],
+                        "subdomain_granularity": "week", "time_range": "No filter"})
+    assert chart.ui_query_context()["queries"][0]["extras"]["time_grain_sqla"] == "P1W"
+
+
+
+def test_big_number_temporal_axis_defaults_to_the_dataset_without_overwriting_a_selected_axis():
+    """7.0 BigNumberWithTrendline x_axis uses temporalColumnMixin/getTemporalColumns."""
+    params = {"viz_type": "big_number", "metric": "count", "granularity": "legacy"}
+    chart = read_chart(params)
+    chart._dataset_time = DatasetTime(("first_day", "main_day"), "main_day")
+    assert chart.explore_params()["x_axis"] == "main_day"
+    selected = read_chart({**params, "x_axis": "first_day"})
+    selected._dataset_time = chart._dataset_time
+    assert selected.explore_params()["x_axis"] == "first_day"

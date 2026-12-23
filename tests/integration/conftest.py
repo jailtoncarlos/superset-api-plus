@@ -20,18 +20,17 @@ import uuid
 
 import pytest
 
-from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.charts.charts import Chart
 from supersetapiplus.client import SupersetClient
+from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.databases import Database
 from supersetapiplus.datasets import Dataset
 from supersetapiplus.exceptions import BadRequestError
 from supersetapiplus.query_string import QueryOperator, QueryStringFilter
 from supersetapiplus.resources.repository import SoftDeleteRepository
 
+from .known_7_0_gaps import KNOWN_7_0_GAP_EXCEPTIONS, KNOWN_7_0_GAPS
 from .server_version import is_superset_7
-
-from .known_7_0_gaps import KNOWN_7_0_GAPS
 
 
 def config(name: str, fallback: str | None = None, default: str | None = None) -> str | None:
@@ -77,9 +76,12 @@ def unique_name(suffix: str) -> str:
 @pytest.fixture(autouse=True)
 def known_7_0_gap(request, client):
     """Marks the tests of known_7_0_gaps.py xfail(strict=True) on a Superset 7.0 server (see that module)."""
-    reason = KNOWN_7_0_GAPS.get(f"{request.node.path.name}::{request.node.originalname}")
+    identity = f"{request.node.path.name}::{request.node.originalname}"
+    reason = KNOWN_7_0_GAPS.get(identity)
     if reason and is_superset_7(client):
-        request.applymarker(pytest.mark.xfail(reason=f"known Superset 7.0 gap: {reason}", strict=True))
+        exception = KNOWN_7_0_GAP_EXCEPTIONS.get(identity)
+        options = {"raises": exception} if exception is not None else {}
+        request.applymarker(pytest.mark.xfail(reason=f"known Superset 7.0 gap: {reason}", strict=True, **options))
 
 
 def purge_archived(client: SupersetClient) -> None:

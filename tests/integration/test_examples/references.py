@@ -7,6 +7,13 @@ import copy
 import hashlib
 import json
 
+# The original frontend query whose SQLite plan times out on the 7.0 test stack (#62).
+SLOW_ORIGINAL_QUERY_UUID = "44c4c16f-216d-44c8-b033-6876b8c51fd2"
+
+
+class OriginalFrontendQueryTimeout(TimeoutError):
+    """Only the identified original frontend POST timed out; other operations remain hard failures."""
+
 
 INSTANCE_FIELDS = {"datasource", "slice_id", "dashboards", "url_params", "dashboardId"}
 

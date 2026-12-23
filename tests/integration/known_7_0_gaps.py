@@ -5,6 +5,8 @@ Each entry names the test (``<module>::<test>``) and the issue that fixes it. On
 task that fixed it. On a server before 7.0 nothing is marked. Found by running the whole suite on a 7.0.0rc3 stack.
 """
 
+from .test_examples.references import OriginalFrontendQueryTimeout
+
 KNOWN_7_0_GAPS = {
     "test_assets.py::test_charts_exported_in_batches_and_imported_one_object_at_a_time":
         "#69 (T-16): 7.0 exports add tags.yaml",
@@ -23,16 +25,8 @@ KNOWN_7_0_GAPS = {
     "test_errors.py::test_error_list_body_is_mapped_by_status":
         "#139 (T-24): a 7.0 403 comes without the SIP-40 error list",
     # Example dashboards (job examples, stack with the examples loaded).
-    "test_sales_dashboard.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
-        "#62 (T-09): the frontend query captures are still those of 6.1",
-    "test_slack_dashboard.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
-        "#62 (T-09): the frontend query captures are still those of 6.1",
     "test_usa_births_names.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
-        "#62 (T-09): the frontend query captures are still those of 6.1",
-    "test_video_game_sales.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
-        "#62 (T-09): the frontend query captures are still those of 6.1",
-    "test_world_health.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
-        "#62 (T-09): the frontend query captures are still those of 6.1",
+        "#62 (T-09): original USA Births Names SQL times out on SQLite 3.46.1 (co-routine join plan)",
     "test_deckgl_demo.py::test_dashboard_copy_reads_back_like_the_original":
         "#69 (T-16): the dashboard copy reads back differently on 7.0 (json_metadata additions, to confirm)",
     "test_misc_charts.py::test_dashboard_copy_reads_back_like_the_original":
@@ -43,4 +37,13 @@ KNOWN_7_0_GAPS = {
         "#69 (T-16): the dashboard copy reads back differently on 7.0 (json_metadata additions, to confirm)",
     "test_usa_births_names.py::test_browser_check_measures_every_component_drawn":
         "#137 (T-22): the browser check reads the 6.1 dashboard DOM (times out on 7.0)",
+}
+
+
+# This remaining replay gap is the identified original request timeout, not an allowance for data differences
+# or other network timeouts.
+# Assertions and other exceptions must still fail; an eventual successful replay is a strict XPASS.
+KNOWN_7_0_GAP_EXCEPTIONS: dict[str, type[Exception]] = {
+    "test_usa_births_names.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
+        OriginalFrontendQueryTimeout,
 }

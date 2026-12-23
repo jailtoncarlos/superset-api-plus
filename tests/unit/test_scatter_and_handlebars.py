@@ -1,6 +1,6 @@
 """Scatter plot (echarts_timeseries_scatter) and handlebars charts built in code, and the formula annotation layers of
 the timeseries charts: the query each one derives is the one Explore sent for the same chart
-(tests/fixtures/ui_query_contexts_6.1.0, captured by bin/scripts/extract_query_contexts.py), and the layers have the
+(tests/fixtures/ui_query_contexts_7.0.0rc3, captured by bin/scripts/extract_query_contexts.py), and the layers have the
 shape the Explore annotation popover saves (AnnotationLayer.tsx). Pure logic, no HTTP."""
 import json
 from pathlib import Path
@@ -16,7 +16,7 @@ from supersetapiplus.charts.types import AnnotationStyle, QueryModeType, TimeGra
 from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.exceptions import ValidationError
 
-CAPTURES = Path(__file__).parent.parent / "fixtures" / "ui_query_contexts_6.1.0"
+CAPTURES = Path(__file__).parent.parent / "fixtures" / "ui_query_contexts_7.0.0rc3"
 SALES = DatasetTime(columns=("order_date",), main="order_date")
 
 
