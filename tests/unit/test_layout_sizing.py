@@ -259,7 +259,7 @@ PROFILES = sorted((Path(sizing.__file__).parent / "profiles").glob("sizing_profi
 
 
 def test_a_calibrated_profile_exists_for_the_target_version():
-    assert [path.name for path in PROFILES] == ["sizing_profile_6.1.0.json"]
+    assert [path.name for path in PROFILES] == ["sizing_profile_6.1.0.json", "sizing_profile_7.0.0.json"]
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda path: path.stem)

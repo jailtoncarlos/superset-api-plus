@@ -33,3 +33,14 @@ def test_a_theme_that_clamps_titles_at_one_line_can_be_calibrated():
 def test_a_header_that_does_not_grow_by_whole_title_lines_is_refused():
     with pytest.raises(RuntimeError, match="not a whole number"):
         calibrate.title_growth(FRAME, {**FRAME, "header": FRAME["header"] + LINE / 2}, LINE)
+
+
+def test_seven_calibration_pivot_uses_an_additive_metric_so_cell_limit_is_honored():
+    from supersetapiplus.charts.pivot_grouping import client_aggregatable
+
+    legacy = calibrate.calibration_charts(1, "6.1.0")["pivot"][0]
+    modern = calibrate.calibration_charts(1, "7.0.0")["pivot"][0]
+    assert legacy.params.metrics == ["count"]
+    metric = modern.params.to_dict()["metrics"][0]
+    assert client_aggregatable(metric)
+    assert modern.params.row_limit == calibrate.TABLE_ROWS * 2

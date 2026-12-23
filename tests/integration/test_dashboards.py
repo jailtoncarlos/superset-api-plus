@@ -449,7 +449,7 @@ def test_browser_check_reports_what_the_dashboard_shows(client, dataset, add_das
     by_title = {}
     for item in report.components:
         by_title.setdefault(item.title, []).append(item)
-    assert all(item.shown and item.problems == () for item in by_title["Sized table"] + by_title[f"markdown {note.id}"])
+    assert all(item.shown and item.problems == () for item in by_title["Sized table"] + by_title[f"markdown {note.id}"]), report.summary()
     assert all("empty below the content" in " ".join(item.problems) for item in by_title["Tall table"])
     assert all(item.problems == ("the content scrolls",) for item in by_title[f"markdown {long.id}"])
     tolerated = client.dashboard_sizing.check_in_browser(dashboard.id, scrolls={long.id})

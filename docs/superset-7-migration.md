@@ -147,3 +147,16 @@ preserving unrelated stored params/context. Real synthetic tests cover null id, 
 work before repair, raw chart data fails, then the warning/repair/save restores the original result rows.
 The 6.1 datasets 422 expectation remains version-specific. No repair algorithm or params/context disagreement
 guard was changed.
+
+### Browser sizing and verified 7.0 geometry (#137)
+
+The 7.0 ChartHolder, AnchorLink and Markdown ids/classes remain compatible with the measurement lookup.
+The table plugin now reserves an inner inset before passing dimensions to DataTable; the calibration script
+measures DataTable's actual inline-sized wrapper rather than the outer Styles element, with the legacy selector
+retained as a fallback. The 7.0 calibration pivot uses an additive SIMPLE COUNT: the plugin deliberately ignores
+cell limits for saved/non-additive metrics, so the old saved-count fixture could not provide bounded calibration.
+
+The existing script generated and verified sizing_profile_7.0.0.json in Chromium against the rc3 stack, whose
+/version endpoint reports normalized 7.0.0. Provenance records browser, font, viewports, theme, public dataset,
+policy and minimum-height verification. That profile is now the branch default; the generated 6.1 profile remains
+unchanged and explicitly loadable. No hand-adjusted geometry or arbitrary tolerance increase is used.

@@ -8,8 +8,6 @@ task that fixed it. On a server before 7.0 nothing is marked. Found by running t
 from .test_examples.references import OriginalFrontendQueryTimeout
 
 KNOWN_7_0_GAPS = {
-    "test_dashboards.py::test_browser_check_reports_what_the_dashboard_shows":
-        "#137 (T-22): the browser check reads the 6.1 dashboard DOM",
     "test_data.py::test_refresh_duplicate_and_get_or_create":
         "#138 (T-23): get_or_create of a physical table on the 7.0.0rc3 SQLite stack",
     "test_errors.py::test_error_list_body_is_mapped_by_status":
