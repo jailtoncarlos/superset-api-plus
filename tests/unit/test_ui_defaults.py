@@ -23,7 +23,7 @@ from supersetapiplus.charts.charts import Chart
 from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.core.model import ObjectDecoder
 
-# Model defaults use actual 7.0 captures; the two precise pivot model gaps remain owned by #61.
+# Model defaults use actual 7.0 captures, including the migrated pivot controls.
 DEFAULTS = Path(__file__).parent.parent / "fixtures" / "ui_defaults_7.0.0rc3"
 VIZ_TYPES = json.loads((DEFAULTS / "INDEX.json").read_text())["viz_types"]
 
@@ -59,11 +59,7 @@ def compared(keys) -> set[str]:
     return set(keys) - USER_KEYS - DATASET_KEYS
 
 
-@pytest.mark.parametrize("viz_type", [
-    pytest.param(viz, marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                 reason="#61: pivot still writes removed aggregateFunction"))
-    if viz == "pivot_table_v2" else viz for viz in VIZ_TYPES
-])
+@pytest.mark.parametrize("viz_type", VIZ_TYPES)
 def test_new_chart_writes_only_ui_defaults(viz_type):
     ui, params = ui_defaults(viz_type), new_chart_params(viz_type)
     allowed = NOT_IN_UI.get(viz_type, {})
@@ -74,11 +70,7 @@ def test_new_chart_writes_only_ui_defaults(viz_type):
     assert differences == {}, "library value, UI value"
 
 
-@pytest.mark.parametrize("viz_type", [
-    pytest.param(viz, marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                 reason="#61: pivot model does not write the captured transposePivot=False default"))
-    if viz == "pivot_table_v2" else viz for viz in VIZ_TYPES
-])
+@pytest.mark.parametrize("viz_type", VIZ_TYPES)
 def test_new_chart_has_the_ui_defaults_read_by_build_query(viz_type):
     ui, params = ui_defaults(viz_type), new_chart_params(viz_type)
 
