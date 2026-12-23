@@ -78,3 +78,18 @@ The enum extractor keeps its 6.1 paths and adds the new sources only for 7.0.
 
 The removed pivot aggregate control and pivot model defaults remain tracked separately in #61. Their exact
 UI-default mismatches remain strict expected failures; other chart/default comparisons use the real 7.0 captures.
+
+
+## Permission-denial response contract (#139)
+
+A 403 from the chart-data permission decorator on Superset 7.0.0rc3 is a FAB 5.3
+JSON message (`{"message": "Forbidden"}`), without a SIP-40 `errors` list. The SDK
+already maps by HTTP status: it keeps `ForbiddenError.message`, leaves `errors`
+absent when the server omitted it, and preserves a SIP-40 list whenever present.
+No production exception repair is needed. The integration expectation now follows
+the server version instead of requiring the 6.1 error list on 7.0.
+
+Sources: official Superset commit `c872f24ad025650d9691544e43163057278c65dd`,
+`superset/charts/data/api.py:260-268` (`@protect()`); Flask-AppBuilder tag `v5.3.0`,
+`flask_appbuilder/api/__init__.py:826-833` (`BaseApi.response_403`). This contribution
+does not change authentication, permission enforcement, retries or request replay.
