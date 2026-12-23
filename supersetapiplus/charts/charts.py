@@ -560,8 +560,8 @@ class Charts(SoftDeleteRepository):
             list[dict]: one item per query of the query_context (`data`, `colnames`, `rowcount`...).
         """
         context_id = dashboard.id if isinstance(dashboard, Dashboard) else dashboard
-        if dashboard is not None and context_id is None:
-            raise ValidationError("Dashboard must be saved before requesting filtered data.")
+        if dashboard is not None and (type(context_id) is not int or context_id <= 0):
+            raise ValidationError("Dashboard context must have a positive integer id.")
         if dashboard_id is not None and context_id is not None and dashboard_id != context_id:
             raise ValidationError("dashboard and dashboard_id must refer to the same dashboard.")
         chart = self.client.get(self.client.join_urls(self.base_url, slice_id)).json()["result"]
