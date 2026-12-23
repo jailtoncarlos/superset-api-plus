@@ -117,3 +117,11 @@ The 7.0 server validates dashboard CSS and chart/dashboard external URLs. Extern
 or HTTPS URLs with a host; invalid schemes and relative URLs are rejected. Dashboard CSS rejects executable
 constructs such as expression(), script URL schemes and dangerous imports. These checks remain authoritative
 on the server, whose validation errors are surfaced by the client; no local CSS parser is introduced.
+
+### JWT identity on public endpoints (#71)
+
+Superset 7.0 security manager request_loader hydrates Bearer identity before public endpoint checks. JWT
+remains the default even when Public has Dashboard read permissions. The real integration test strips Cookie
+from GET requests (writes retain the anonymous CSRF session cookie), verifies the JWT user's creator subject and read/update behavior, and restores Public's
+original permission list in finally. Session mode remains available, including login_path for service accounts;
+Superset 6.1 permissive-Public deployments retain the documented session workaround.
