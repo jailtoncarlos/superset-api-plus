@@ -74,6 +74,13 @@ full-range comparisons, tooltip truncation, label positions, pie angles, box plo
 aggregation. New charts use the captured 7.0 axis title margins and control defaults. Closed choices are
 source-backed enums. Backend enums include multi-value columns and operators, Arrow results, semantic views,
 CSRF errors and the new statistical aggregates; number formats include the new length and throughput choices.
+
+For #68, credential renewal also recognizes the SIP-40 `CSRF_ERROR` type even when its message does not contain
+`CSRF`. The source is `superset/views/error_handling.py:257-273` at official 7.0.0rc3 commit
+`c872f24ad025650d9691544e43163057278c65dd`. Existing text-based recovery and the session-cookie distinction remain;
+disabled CSRF support never renews on this error. Synthetic response tests check both a successful replay and a
+second rejection, which must propagate after a single renewal. This contribution does not claim a new live-server
+authentication measurement.
 The enum extractor keeps its 6.1 paths and adds the new sources only for 7.0.
 
 The removed pivot aggregate control and pivot model defaults remain tracked separately in #61. Their exact
