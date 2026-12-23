@@ -599,7 +599,7 @@ def estimate_markdown(markdown: str, profile: SizingProfile, layout: Layout = FU
 # ------------------------------------------------------------------------------------------- calibrated profiles
 
 #: Superset version whose calibrated profile is used when none is given (the target of this release line).
-DEFAULT_PROFILE_VERSION = "6.1.0"
+DEFAULT_PROFILE_VERSION = "7.0.0"
 
 
 @functools.cache

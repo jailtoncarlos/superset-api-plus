@@ -269,10 +269,12 @@ class ExampleDashboardChecks:
         after = stored(client, client.dashboards, original.id)
         assert (after["changed_on"], after["position_json"]) == (before["changed_on"], before["position_json"])
 
-    def test_browser_check_measures_every_component_drawn(self, client, original, chromium):
+    def test_browser_check_measures_every_component_drawn(self, client, original, dashboard_copy, chromium):
         """check_in_browser on the example dashboard: every chart and markdown component is reported on each
         viewport, the ones drawn with their measures (the heights of the examples are not the library's concern)."""
-        report = client.dashboard_sizing.check_in_browser(original.id)
+        # Render disposable copies: frontend persistence must never touch public example originals.
+        copy_id, _ = dashboard_copy
+        report = client.dashboard_sizing.check_in_browser(copy_id)
         placed = sorted(cid for cid, data in original.position_json.components.items()
                         if data.get("type") in ("CHART", "MARKDOWN"))
         for viewport in calibrated_profile().viewports:

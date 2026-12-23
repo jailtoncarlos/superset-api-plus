@@ -460,10 +460,11 @@ dashboard.save()
 ```
 
 The measures (chart frame, table rows, bar band, markdown styles) come from a profile calibrated in Chromium for
-Superset 6.1.0 with the default theme on 1366 and 1920 px screens (`bin/scripts/calibrate_sizing.py`). Measured
+Superset 7.0.0 (the rc3 stack reports this normalized version), with the default theme on 1366 and 1920 px
+screens (`bin/scripts/calibrate_sizing.py`). The 6.1 profile remains available explicitly. Measured
 there: a table's label column left to Superset widens on the larger screen (`table.unfixed_label_chars_by_viewport`),
 chart titles are not clamped (`frame.title_max_lines` is None: a long title wraps in as many lines as it needs) and
-a horizontal bar takes 0.669 of its category band (`bars.bar_share`). Bar bounds can be given as the visible bar
+a horizontal bar takes 0.664 of its category band (`bars.bar_share`). Bar bounds can be given as the visible bar
 thickness, converted with that ratio:
 
 ```python
@@ -477,7 +478,7 @@ outside the package, then loaded and set on the layout (`layout.sizing_profile =
 `client.dashboard_sizing.check(..., profile=profile)`:
 
 ```bash
-python bin/scripts/calibrate_sizing.py 6.1.0 --css dashboard.css --output sizing_profile.json
+python bin/scripts/calibrate_sizing.py 7.0.0 --css dashboard.css --output sizing_profile.json
 ```
 
 `client.dashboard_sizing.check_in_browser(dashboard_id)` looks at the dashboard itself: it opens it in Chromium on
