@@ -71,7 +71,7 @@ uv pip install --resolution lowest-direct ".[test]"
 
 ### `integration`
 
-Starts the compose stack configured by `.env.example` (Superset 6.1.0 and Postgres 16 on
+Starts the compose stack configured by `.env.example` (Superset 7.0.0rc3 and Postgres 16 on
 `127.0.0.1:8089`), waits up to 10 minutes for `/health`, and runs the integration tests against it:
 
 ```bash
