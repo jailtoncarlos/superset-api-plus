@@ -117,3 +117,20 @@ def test_pivot_leaf_columns_follow_the_frontend_axis_order(transpose, expected):
     fd = {"datasource": "7__table", "metrics": ["count"], "groupbyRows": ["row"],
           "groupbyColumns": ["column"], "transposePivot": transpose}
     assert bq.build_pivot_table_v2(fd)["queries"][0]["columns"] == expected
+
+
+@pytest.mark.parametrize("limit,expected", [(5000, 5000), ("250", 250), (0, 0)])
+def test_a_download_keeps_the_configured_row_limit_and_skips_the_page_size(limit, expected):
+    fd = {"datasource": "7__table", "viz_type": "table", "metrics": ["count"], "result_format": "csv",
+          "server_pagination": True, "server_page_length": 10, "row_limit": limit}
+    queries = bq.build_table(fd)["queries"]
+    assert [(query["row_limit"], query["row_offset"]) for query in queries] == [(expected, 0)]
+
+
+def test_a_download_without_a_configured_limit_sends_none():
+    fd = {"datasource": "7__table", "viz_type": "table", "metrics": ["count"], "result_format": "xlsx"}
+    assert "row_limit" not in bq.build_table(fd)["queries"][0]
+
+
+def test_an_unknown_datasource_type_becomes_a_table():
+    assert bq.build_query_context({"datasource": "7__druid"})["datasource"] == {"id": 7, "type": "table"}
