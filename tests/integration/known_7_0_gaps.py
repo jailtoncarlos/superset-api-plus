@@ -12,9 +12,9 @@ KNOWN_7_0_GAPS = {
         "#139 (T-24): a 7.0 403 comes without the SIP-40 error list",
     # Example dashboards (job examples, stack with the examples loaded).
     "test_usa_births_names.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
-        "#62 (T-09): original USA Births Names SQL times out on SQLite 3.46.1 (co-routine join plan)",
+        "#174: original USA Births Names SQL times out on SQLite 3.46.1 (co-routine join plan)",
     "test_usa_births_names.py::test_browser_check_measures_every_component_drawn":
-        "#137 (T-22): the browser check reads the 6.1 dashboard DOM (times out on 7.0)",
+        "#174: the copied dashboard does not reach network idle in the browser (pending request not identified)",
 }
 
 
