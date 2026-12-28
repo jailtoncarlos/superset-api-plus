@@ -217,3 +217,14 @@ this file and commit messages. The repository is public (GitHub/PyPI).
   development and CI environment. Runtime dependency floors must stay at or below the constraints of the
   Airflow version used by the integration that embeds this library, and the suite must pass with the lowest
   direct versions (CI job `lowest`).
+
+## Default pull request template
+
+Use the [account's default pull request template](https://github.com/jailtoncarlos/.github/blob/main/pull_request_template.md)
+when opening a pull request. In the GitHub web interface, keep the content it fills in; with the CLI or the API, read
+the template file and base the body on it, instead of writing a body without the checklist. Do not create local
+copies of the shared base.
+
+Fill in the fields and the evidence for the current commit SHA, and keep the rules specific to this repository.
+Post-merge checks stay linked to the originating issue, with an owner and the expected evidence, and their boxes stay
+unticked until the check is done. The template does not change approvals, required checks or merge authority.
