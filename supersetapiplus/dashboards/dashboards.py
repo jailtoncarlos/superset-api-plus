@@ -99,8 +99,10 @@ class Dashboard(ApiModel):
                                rule: ColorRule = stable_label_color) -> None:
         """Fill categorical colors from chart labels using the configured scheme domain.
 
-        Explicit label colors are preserved and reserved. Allocation is deterministic and raises
-        ValueError when a chart cannot receive distinct colors. Nothing is changed on failure.
+        Explicit label colors are preserved and reserved. Allocation is deterministic. A chart gets
+        distinct colors, unless it has more labels than the scheme has colors: then colors repeat evenly.
+        Raises ValueError without a color scheme, or when overlapping charts leave no distinct color for a
+        label. Nothing is changed on failure.
         Word clouds include all query words; editors may still store the smaller visible set.
         """
         table, shared = label_color_table(labels_by_chart, self.json_metadata.color_scheme_domain,

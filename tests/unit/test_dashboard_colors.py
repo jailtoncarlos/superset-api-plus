@@ -150,10 +150,10 @@ def test_label_table_is_deterministic_and_counts_distinct_charts():
 def test_label_table_failure_keeps_previous_metadata():
     from supersetapiplus import Dashboard
     dashboard = Dashboard()
-    dashboard.json_metadata.set_color_scheme("custom", colors=["#abc"])
+    dashboard.json_metadata.set_color_scheme("custom", colors=["#abc", "#def"])
     dashboard.json_metadata.map_label_colors = {"previous": "#abc"}
     with pytest.raises(ValueError, match="larger palette"):
-        dashboard.set_label_colors_table({1: ["a", "b"]})
+        dashboard.set_label_colors_table({1: ["a", "b"], 2: ["b", "c"], 3: ["a", "c"]})
     assert dashboard.json_metadata.map_label_colors == {"previous": "#abc"}
     with pytest.raises(ValueError, match="color rule"):
         dashboard.set_label_colors_table({1: ["a"]}, rule=lambda label, palette: "invalid")
@@ -187,6 +187,59 @@ def test_all_reserved_palette_colors_fail_but_explicit_only_labels_need_no_palet
     assert label_color_table({1: ["fixed"]}, [], {"fixed": "#abc"}) == ({}, [])
     with pytest.raises(ValueError, match="larger palette"):
         label_color_table({1: ["new"]}, ["#ABC"], {"fixed": "#abc"})
+
+
+def test_word_cloud_with_more_words_than_colors_repeats_them_evenly():
+    """dashboard_labels() returns every word of the query: up to 100 by default, and the largest scheme has 20 colors."""
+    from supersetapiplus import Dashboard
+    words = [f"word {index}" for index in range(100)]
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("supersetColors")
+    dashboard.set_label_colors_table({1: words, 2: ["word 1", "word 2", "South"]})
+    table = dashboard.json_metadata.map_label_colors
+    assert set(table) == {*words, "South"}
+    assert set(table.values()) == set(dashboard.json_metadata.color_scheme_domain)
+    times = [[table[word] for word in words].count(color) for color in set(table.values())]
+    assert max(times) - min(times) <= 1
+    assert len({table[label] for label in ("word 1", "word 2", "South")}) == 3  # the other chart fits the scheme
+    dashboard.set_label_colors_table({2: ["South", "word 2", "word 1"], 1: words[::-1]})
+    assert dashboard.json_metadata.map_label_colors == table
+
+
+@pytest.mark.parametrize("series", [4, 7])
+def test_chart_with_more_series_than_colors_uses_every_color_before_repeating(series):
+    from supersetapiplus.dashboards.colors import label_color_table
+    palette, labels = ["#aa0000", "#00bb00", "#0000cc"], [f"series {index}" for index in range(series)]
+    table, _ = label_color_table({1: ["fixed", *labels]}, [*palette, "#dddddd"], {"fixed": "#DDDDDD"})
+    times = sorted(list(table.values()).count(color) for color in palette)
+    assert sum(times) == series and times[-1] - times[0] <= 1
+
+
+def test_chart_with_as_many_series_as_colors_gets_distinct_colors():
+    from supersetapiplus.dashboards.colors import categorical_scheme, label_color_table
+    palette = categorical_scheme("supersetColors").colors
+    table, _ = label_color_table({1: [f"series {index}" for index in range(len(palette))]}, palette, {})
+    assert sorted(table.values()) == sorted(palette)
+
+
+def test_colors_compare_ignoring_case_and_keep_the_spelling_of_the_scheme():
+    from supersetapiplus.dashboards.colors import label_color_table
+    palette = ["#1FA8C9", "#1fa8c9", "#Ff0000", "#454E7C"]
+    choices_seen = []
+
+    def lowercase_rule(label, choices):
+        choices_seen.append(list(choices))
+        return choices[0].lower()
+
+    table, _ = label_color_table({1: ["a", "b"]}, palette, {"fixed": "#FF0000"}, lowercase_rule)
+    assert table == {"a": "#1FA8C9", "b": "#454E7C"}
+    assert choices_seen == [["#1FA8C9", "#454E7C"], ["#454E7C"]]
+
+
+def test_label_table_without_a_color_scheme_asks_for_one():
+    from supersetapiplus import Dashboard
+    with pytest.raises(ValueError, match="set_color_scheme"):
+        Dashboard().set_label_colors_table({1: ["a"]})
 
 
 def test_table_round_trip_keeps_explicit_and_shared_labels():

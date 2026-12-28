@@ -10,6 +10,7 @@ The schemes of that registry are shipped in ``profiles/`` of this package, writt
 import functools
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import resources
@@ -72,27 +73,52 @@ def stable_label_color(label: str, palette: Sequence[str]) -> str:
 def label_color_table(labels_by_chart: Mapping[int, Sequence[str]], palette: Sequence[str],
                       explicit: Mapping[str, str], rule: ColorRule = stable_label_color
                       ) -> tuple[dict[str, str], list[str]]:
-    """Assign colors in sorted label order, avoiding collisions within each chart.
+    """Assign colors in sorted label order: the table (label -> color) and the labels drawn by two or more charts.
 
-    Fail explicitly if the deterministic greedy allocation cannot find a color. This does not
-    attempt exhaustive graph coloring. Explicit colors are reserved across the entire dashboard.
+    A chart whose labels fit the palette gets distinct colors; ValueError when the greedy allocation cannot do it
+    (it does not attempt exhaustive graph coloring). A chart with more labels than colors, as most word clouds,
+    repeats colors, each one as few times as the other charts allow, and does not restrict the others.
+    Explicit colors are reserved across the entire dashboard. Colors compare ignoring case and keep the spelling of
+    `palette`.
     """
-    available = list(dict.fromkeys(color.lower() for color in palette
-                                  if color.lower() not in {value.lower() for value in explicit.values()}))
+    reserved = {color.lower() for color in explicit.values()}
+    spelling: dict[str, str] = {}
+    for color in palette:
+        if color.lower() not in reserved:
+            spelling.setdefault(color.lower(), color)
+    available = list(spelling.values())
     charts = [set(labels) for labels in labels_by_chart.values()]
-    labels = sorted(set().union(*charts)) if charts else []
+    labels = sorted(set().union(*charts))
     result: dict[str, str] = {}
     for label in labels:
         if label in explicit:
             continue
-        neighbors = set().union(*(chart for chart in charts if label in chart))
-        used = {result[other] for other in neighbors if other in result}
-        choices = [color for color in available if color not in used]
-        if not choices:
-            raise ValueError(f"No available color for label {label!r}; use a larger palette.")
-        chosen = rule(label, choices)
+        repeated: Counter[str] = Counter()  # in the charts that cannot give each label its own color
+        taken: set[str] = set()
+        for chart in charts:
+            if label in chart:
+                used = [result[other] for other in chart if other in result]
+                if len(chart - explicit.keys()) > len(available):
+                    repeated.update(used)
+                else:
+                    taken.update(used)
+        free = [color for color in available if color not in taken]
+        if not free:
+            raise ValueError(_no_color_message(label, palette, available))
+        fewest = min(repeated[color] for color in free)
+        choices = [color for color in free if repeated[color] == fewest]
+        chosen = spelling.get(rule(label, choices).lower())
         if chosen not in choices:
             raise ValueError("The color rule must return one of the available palette colors.")
         result[label] = chosen
     shared = [label for label in labels if sum(label in chart for chart in charts) > 1]
     return result, shared
+
+
+def _no_color_message(label: str, palette: Sequence[str], available: Sequence[str]) -> str:
+    if not palette:
+        return f"No color for label {label!r}: call json_metadata.set_color_scheme() first."
+    if not available:
+        return f"No color for label {label!r}: label_colors reserves every color of the scheme; use a larger palette."
+    return (f"No color for label {label!r}: the charts that draw it already use the {len(available)} available "
+            "colors; use a larger palette.")
