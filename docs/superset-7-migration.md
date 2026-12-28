@@ -109,8 +109,9 @@ verify the new query against the 7.0 frontend and backend; 6.1 fixtures remain u
 
 Datasets expose `currency_code_column` and accept `template_params` at creation; dashboards expose
 `description`. Chart updates accept `normalization_changes`. Charts, dashboards and datasets accept an optional
-UUID on create/update, and `add()` stores the UUID returned by the server alongside the new id. An intentional
-copy of a read object must clear both its id and UUID to request a fresh identity.
+UUID on create/update, and `add()` stores the UUID returned by the server alongside the new id. As before 7.0,
+`add()` of an object read from Superset creates a copy with a fresh identity: neither the id nor the UUID that was
+read is sent (the server refuses a UUID already in use with a 422). A UUID assigned in the code is sent.
 
 New dashboard metadata omits legacy `filter_scopes` and includes the 7.0 `expand_all_slices=False` and
 `map_label_colors={}` defaults. Metadata read from the server remains lossless, including legacy keys and

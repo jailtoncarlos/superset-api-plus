@@ -411,6 +411,9 @@ class ApiModelFactories(ABC):
         """
         Add a new object to the remote endpoint.
 
+        Adding an object read from Superset creates a copy: its id and its uuid, which identify the original,
+        are not sent. A uuid assigned in the code is sent.
+
         Args:
             obj (ApiModel): object to add.
 
@@ -423,6 +426,8 @@ class ApiModelFactories(ABC):
         _resolve_subject_aliases(obj, self.client.subjects)
         payload = obj.to_json(columns=list(obj.POST_FIELDS or []))
         payload.pop("id", None)
+        if obj._stored_uuid is not None:
+            payload.pop("uuid", None)
 
         logger.debug('payload: %s', mask_data(payload))
         response = self.client.post(self.base_url, json=payload)
@@ -432,6 +437,7 @@ class ApiModelFactories(ABC):
         setattr(obj, "id", new_id)  # noqa: B010 (every REST model declares id; ApiModel, its base, does not)
         if "uuid" in result and "uuid" in type(obj).model_fields:
             setattr(obj, "uuid", result["uuid"])  # noqa: B010 (UUID field checked above)
+            obj.mark_references_read(["uuid"])
         obj._factory = self
         return new_id
 
