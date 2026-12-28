@@ -57,6 +57,40 @@ def test_additive_context_omits_grouping_sets_and_non_additive_deduplicates_labe
     assert query["grouping_sets"] == [[], ["same"], ["same"], ["same"]]
 
 
+def test_one_non_additive_metric_makes_the_database_compute_every_level():
+    from supersetapiplus.charts.build_query import query_context_for
+
+    total = {"expressionType": "SIMPLE", "aggregate": "SUM", "column": {"column_name": "value"}}
+    average = {**total, "aggregate": "AVG"}
+    base = {"datasource": "1__table", "viz_type": "pivot_table_v2", "groupbyRows": ["r"], "groupbyColumns": ["c"],
+            "rowTotals": True, "adhoc_filters": []}
+    for metrics in ([total, average], [average, total]):
+        query = query_context_for({**base, "metrics": metrics})["queries"][0]
+        assert query["grouping_sets"] == [["r"], ["r", "c"]]
+    assert "grouping_sets" not in query_context_for({**base, "metrics": [total, total]})["queries"][0]
+
+
+@pytest.mark.parametrize("enabled,expected", [
+    ("rowTotals", [["r1", "r2"], ["r1", "r2", "c1", "c2"]]),  # the total of a row collapses the columns
+    ("colTotals", [["c1", "c2"], ["r1", "r2", "c1", "c2"]]),
+    ("rowSubTotals", [["r1", "c1", "c2"], ["r1", "r2", "c1", "c2"]]),
+    ("colSubTotals", [["r1", "r2", "c1"], ["r1", "r2", "c1", "c2"]]),
+])
+def test_each_total_control_adds_only_its_own_level(enabled, expected):
+    assert grouping_levels({"groupbyRows": ["r1", "r2"], "groupbyColumns": ["c1", "c2"], enabled: True}) == expected
+
+
+@pytest.mark.parametrize("layout,expected", [
+    ("ROWS", [["r1", "r2"], ["r1", "r2", "c"]]),
+    ("COLUMNS", [["c"], ["r1", "c"], ["r1", "r2", "c"]]),
+])
+def test_combined_metrics_leave_out_the_levels_that_collapse_the_axis_of_the_metrics(layout, expected):
+    fd = {"groupbyRows": ["r1", "r2"], "groupbyColumns": ["c"], "metricsLayout": layout,
+          "rowTotals": True, "colTotals": True, "rowSubTotals": True}
+    assert grouping_levels({**fd, "combineMetric": True}) == expected
+    assert len(grouping_levels(fd)) == 6
+
+
 @pytest.mark.parametrize("generic,expected", [(False, False), (True, False), ("0", False), (0, True), (None, False)])
 def test_min_max_numeric_column_check_matches_javascript_strict_equality(generic, expected):
     for aggregate in ("MIN", "MAX"):

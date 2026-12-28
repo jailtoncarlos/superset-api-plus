@@ -49,3 +49,21 @@ def test_chart_post_returns_uuid_and_keeps_explicit_identity(client, dataset, cl
     if explicit:
         assert chart.uuid == expected
     assert client.charts.get(chart.id).uuid == chart.uuid
+
+
+def test_adding_a_read_chart_and_dashboard_creates_copies_with_their_own_uuid(client, dataset, cleanup):
+    chart = TableChart.instance(slice_name=unique_name("original"), datasource=client.datasets.get_datasource(dataset.table_name))
+    chart.add_simple_metric("count")
+    cleanup.chart(client.charts.add(chart))
+    copy = client.charts.get(chart.id)
+    copy.id, copy.slice_name = None, unique_name("copy")
+    cleanup.chart(client.charts.add(copy))
+    dashboard = Dashboard(dashboard_title=unique_name("original"))
+    cleanup.dashboard(client.dashboards.add(dashboard))
+    dashboard_copy = client.dashboards.get(dashboard.id)
+    dashboard_copy.id, dashboard_copy.dashboard_title = None, unique_name("copy")
+    cleanup.dashboard(client.dashboards.add(dashboard_copy))
+    for original, copied, repository in ((chart, copy, client.charts), (dashboard, dashboard_copy, client.dashboards)):
+        assert copied.id != original.id and copied.uuid != original.uuid
+        assert repository.get(copied.id).uuid == copied.uuid
+        assert repository.get(original.id).uuid == original.uuid
