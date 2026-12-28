@@ -80,6 +80,15 @@ Validation: the test stack runs the newest Superset 7.0 release (`7.0.0rc3` toda
 * Row level security rules name `subjects`; `users` takes users, sent as their subjects. A Regular rule without any
   subject is refused before sending, as Superset 7.0 requires one (#59).
 
+### CSRF renewal by error type (#68)
+
+Credential renewal also recognizes the SIP-40 `CSRF_ERROR` type even when its message does not contain
+`CSRF`. The source is `superset/views/error_handling.py:257-273` at official 7.0.0rc3 commit
+`c872f24ad025650d9691544e43163057278c65dd`. Existing text-based recovery and the session-cookie distinction remain;
+disabled CSRF support never renews on this error. Synthetic response tests check both a successful replay and a
+second rejection, which must propagate after a single renewal. This contribution does not claim a new live-server
+authentication measurement.
+
 ### New controls and enum values (#63)
 
 Chart options now expose the 7.0 advanced analytics and visual controls, including resampling range filling,

@@ -25,7 +25,7 @@ import requests.exceptions
 from supersetapiplus.auth.csrf import CSRFSupportMixin
 from supersetapiplus.auth.session import DEFAULT_LOGIN_PATH, SessionAuthMixin
 from supersetapiplus.charts.charts import Charts
-from supersetapiplus.core.types import LimitingFactor
+from supersetapiplus.core.types import LimitingFactor, SupersetErrorType
 from supersetapiplus.dashboards.dashboards import Dashboards
 from supersetapiplus.exceptions import (
     BadRequestError,
@@ -274,6 +274,7 @@ class SupersetClient(CSRFSupportMixin, SessionAuthMixin):
         - 400 whose SIP-40 error names the CSRF token ("The CSRF token is missing/invalid/has expired"): a
           new CSRF token for the same session; "The CSRF session token is missing" means, in session mode,
           that the session cookie was lost: a new login, which also fetches a new CSRF token.
+          Superset 7.0 also identifies these errors with error_type=CSRF_ERROR, independently of the message.
         """
         if isinstance(error, UnauthorizedError):
             if self._session_mode:
@@ -283,8 +284,10 @@ class SupersetClient(CSRFSupportMixin, SessionAuthMixin):
                 self.refresh_access_token()
                 return True
             return False
-        messages = [e.message for e in error.superset_errors]
-        if not self.use_csrf or not any("CSRF" in message for message in messages):
+        errors = error.superset_errors
+        messages = [e.message for e in errors]
+        csrf_error = any(e.error_type == SupersetErrorType.CSRF_ERROR for e in errors)
+        if not self.use_csrf or not (csrf_error or any("CSRF" in message for message in messages)):
             return False
         logger.debug("CSRF token rejected by Superset; renewing it.")
         if self._session_mode and any("CSRF session token" in message for message in messages):
