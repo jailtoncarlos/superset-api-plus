@@ -42,22 +42,3 @@ def test_positive_context_identity_passes_validation(dashboard):
     repository.client = SimpleNamespace(get=reached, join_urls=reached, base_url="https://synthetic.invalid/api/v1")
     with pytest.raises(ReachedRequest):
         repository.get_chart_data(1, dashboard=dashboard)
-
-
-@pytest.mark.parametrize("dashboard,expected", [(2, 2), (Dashboard(id=2), 2), (None, None)])
-def test_the_dashboard_whose_filters_apply_is_sent_to_the_server(dashboard, expected):
-    from types import SimpleNamespace
-
-    requests = []
-
-    def get(url, params=None):
-        requests.append((url, params))
-        return SimpleNamespace(json=lambda: {"result": [{"data": []}] if params else {"viz_type": "table"}})
-
-    repository = Charts.__new__(Charts)
-    repository.client = SimpleNamespace(get=get, base_url="https://synthetic.invalid/api/v1",
-                                        join_urls=lambda *parts: "/".join(str(part).strip("/") for part in parts))
-    assert repository.get_chart_data(1, dashboard=dashboard) == [{"data": []}]
-    url, params = requests[-1]
-    assert url.endswith("chart/1/data")
-    assert params.get("filters_dashboard_id") == expected and ("filters_dashboard_id" in params) == bool(expected)

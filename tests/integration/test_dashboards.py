@@ -497,9 +497,12 @@ def test_dashboard_context_applies_static_defaults_and_reports_scoped_filters(cl
     response = client.get(url, params={"filters_dashboard_id": dashboard.id, "format": "json", "type": "full"}).json()
     statuses = {item["id"]: item["status"] for item in response["dashboard_filters"]["filters"]}
     assert statuses == {selected.id: "applied", unset.id: "not_applied"}
-    actual = client.charts.get_chart_data(first.id, dashboard=dashboard)
-    assert [item["data"] for item in actual] == [item["data"] for item in response["result"]]
-    assert {row["campus"] for row in actual[0]["data"]} == {"North"}
+    for context in (dashboard, dashboard.id):
+        actual = client.charts.get_chart_data(first.id, dashboard=context)
+        assert [item["data"] for item in actual] == [item["data"] for item in response["result"]]
+        assert {row["campus"] for row in actual[0]["data"]} == {"North"}
+    unfiltered = client.charts.get_chart_data(first.id)
+    assert {row["campus"] for row in unfiltered[0]["data"]} == {"North", "South"}
     outside = client.get(client.join_urls(client.charts.base_url, second.id, "data/"),
                          params={"filters_dashboard_id": dashboard.id}).json()
     assert outside["dashboard_filters"]["filters"] == []
