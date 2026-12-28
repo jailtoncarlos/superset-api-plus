@@ -17,6 +17,7 @@ from supersetapiplus.exceptions import ValidationError
 class SunburstOption(SingleMetricMixin, Option):
     """Sunburst params: one `metric` sizes the arcs and the `columns` hierarchy nests them (the dimension
     methods append to it); defaults are the ones the UI gives a new chart (tests/fixtures/ui_defaults_6.1.0)."""
+    show_null_values: bool = True
     viz_type: ChartType = Field(default_factory=lambda: ChartType.SUNBURST_V2)
     columns: list[QueryFormColumn] = Field(default_factory=list)
     # The plugin has no groupby control: the dimensions are `columns`.

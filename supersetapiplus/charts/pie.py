@@ -18,6 +18,8 @@ _SOLUTION_USE_ADD_METRIC = ("We recommend using one of the Chart class's add_sim
 
 
 class PieOption(SingleMetricMixin, ChartVisualOptionsMixin, Option):
+    startAngle: int = 90
+    sweptAngle: int = 360
     viz_type: ChartType = Field(default_factory=lambda: ChartType.PIE)
     row_limit: SerializableOptional[int] = 100
     sort_by_metric: bool = True

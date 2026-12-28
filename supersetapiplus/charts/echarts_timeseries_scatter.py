@@ -1,3 +1,4 @@
+
 """Scatter plot (echarts_timeseries_scatter, plugin-chart-echarts Timeseries/Regular/Scatter, Superset 6.1.0).
 
 The timeseries chart drawn as points: same query (Timeseries/buildQuery.ts) and controls as the line chart, without
@@ -17,7 +18,7 @@ from supersetapiplus.charts.timeseries import (
     TimeseriesOptionsMixin,
     TimeseriesQueryObject,
 )
-from supersetapiplus.charts.types import ChartType, SortSeriesType
+from supersetapiplus.charts.types import ChartType, LabelPosition, Orientation, SortSeriesType
 from supersetapiplus.core.typing import SerializableOptional
 
 
@@ -27,6 +28,10 @@ class TimeseriesScatterOption(TimeseriesOptionsMixin, ChartVisualOptionsMixin, O
     `metrics` are the series of points, `x_axis` (set_x_axis) the time or category axis and `groupby` splits each
     metric into one series per value.
     """
+    label_position: LabelPosition = Field(default_factory=lambda: LabelPosition.AUTO)
+    minMarkerSize: int = 5
+    maxMarkerSize: int = 30
+    orientation: Orientation = Field(default_factory=lambda: Orientation.VERTICAL)
     viz_type: ChartType = Field(default_factory=lambda: ChartType.TIMESERIES_SCATTER)
     _require_groupby: ClassVar[bool] = False
 

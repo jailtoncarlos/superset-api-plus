@@ -1,3 +1,4 @@
+
 """Line chart (echarts_timeseries_line, plugin-chart-echarts Timeseries/Regular/Line, Superset 6.1.0)."""
 from typing import Any, ClassVar
 
@@ -13,7 +14,7 @@ from supersetapiplus.charts.timeseries import (
     TimeseriesOptionsMixin,
     TimeseriesQueryObject,
 )
-from supersetapiplus.charts.types import ChartType, SortSeriesType
+from supersetapiplus.charts.types import ChartType, LabelPosition, SortSeriesType
 from supersetapiplus.core.typing import SerializableOptional
 
 
@@ -23,6 +24,8 @@ class TimeseriesLineOption(EChartOptionsMixin, TimeseriesOptionsMixin, ChartVisu
     `metrics` are the lines, `x_axis` (set_x_axis) the time or category axis and `groupby` splits each metric
     into one line per value.
     """
+    rebase_percent_change: bool = False
+    label_position: LabelPosition = Field(default_factory=lambda: LabelPosition.AUTO)
     viz_type: ChartType = Field(default_factory=lambda: ChartType.TIMESERIES_LINE)
     _require_groupby: ClassVar[bool] = False
 

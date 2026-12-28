@@ -1,3 +1,4 @@
+
 """Controls shared by the ECharts timeseries charts (bar, line, area: plugin-chart-echarts Timeseries, Superset 6.1.0).
 
 The three plugins use the same buildQuery (Timeseries/buildQuery.ts) and most of the same controls; each chart
@@ -24,6 +25,7 @@ from supersetapiplus.charts.types import (
     StackStyleType,
     TimeGrain,
     TitlePositionType,
+    TooltipTruncation,
 )
 from supersetapiplus.core.api_model import ApiModel
 from supersetapiplus.core.typing import SerializableOptional
@@ -62,6 +64,11 @@ def formula_annotation_layer(name: str, formula: str, style: AnnotationStyle = A
 class TimeseriesOptionsMixin(ApiModel):
     """Timeseries params; defaults are the ones the UI gives a new chart (tests/fixtures/ui_defaults_6.1.0)."""
     # X axis: a column name or an AdhocColumn; absent until set (the UI proposes the dataset's time column).
+    axisTicks: bool = True
+    gridlines: bool = True
+    tooltipTruncation: TooltipTruncation = Field(default_factory=lambda: TooltipTruncation.END)
+    resample_fill_time_range: bool = False
+    time_compare_full_range: bool = False
     x_axis: SerializableOptional[QueryFormColumn] = None
 
     x_axis_sort: SerializableOptional[bool] = None
@@ -82,9 +89,9 @@ class TimeseriesOptionsMixin(ApiModel):
     forecastInterval: SerializableOptional[float] = 0.8
 
     x_axis_title: SerializableOptional[str] = None
-    x_axis_title_margin: int = 0
+    x_axis_title_margin: int = 40
     y_axis_title: SerializableOptional[str] = None
-    y_axis_title_margin: int = 0
+    y_axis_title_margin: int = 50
     y_axis_title_position: TitlePositionType = Field(default_factory=lambda: TitlePositionType.LEFT)
     x_axis_time_format: DateFormatType = Field(default_factory=lambda: DateFormatType.SMART_DATE)
     xAxisLabelRotation: SerializableOptional[LabelRotation] = None

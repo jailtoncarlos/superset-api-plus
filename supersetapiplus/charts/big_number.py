@@ -24,6 +24,7 @@ class BigNumberOption(BigNumberTotalOption):
     `aggregation` computes the big number from the trendline points; RAW queries the overall value instead
     (a second query without the time column).
     """
+    resample_fill_time_range: bool = False
     viz_type: ChartType = Field(default_factory=lambda: ChartType.BIG_NUMBER)
     x_axis: SerializableOptional[QueryFormColumn] = None
     time_grain_sqla: SerializableOptional[TimeGrain] = Field(default_factory=lambda: TimeGrain.DAY)

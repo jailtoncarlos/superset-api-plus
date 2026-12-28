@@ -8,10 +8,12 @@ from supersetapiplus.exceptions import ValidationError
 
 # Operators of the adhoc filter control (src/explore/constants.ts, Superset 6.1.0; checked in
 # test_enum_conformance.py): MULTI_OPERATORS take a list of values, DISABLE_INPUT_OPERATORS take no value.
-MULTI_OPERATORS = frozenset({FilterOperatorType.IN, FilterOperatorType.NOT_IN})
+MULTI_OPERATORS = frozenset({FilterOperatorType.IN, FilterOperatorType.NOT_IN,
+                              FilterOperatorType.CONTAINS_ANY, FilterOperatorType.CONTAINS_ALL})
 DISABLE_INPUT_OPERATORS = frozenset({FilterOperatorType.IS_NOT_NULL, FilterOperatorType.IS_NULL,
                                      FilterOperatorType.LATEST_PARTITION, FilterOperatorType.IS_TRUE,
-                                     FilterOperatorType.IS_FALSE})
+                                     FilterOperatorType.IS_FALSE, FilterOperatorType.IS_EMPTY,
+                                     FilterOperatorType.IS_NOT_EMPTY})
 
 
 def filter_comparator(operator: FilterOperatorType, value: FilterValues | None) -> FilterValues | None:

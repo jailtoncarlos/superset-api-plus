@@ -17,6 +17,7 @@ from supersetapiplus.exceptions import ValidationError
 
 class WordCloudOption(SingleMetricMixin, Option):
     """Word Cloud params: one `metric` and one dimension in `series` (the words); UI defaults for a new chart."""
+    sort_by_series: bool = True
     viz_type: ChartType = Field(default_factory=lambda: ChartType.WORD_CLOUD)
     series: SerializableOptional[QueryFormColumn] = None
     # The plugin has no groupby control: the dimension is `series`.

@@ -20,6 +20,7 @@ from supersetapiplus.charts.types import (
     ResultFormat,
     ResultType,
     TimeGrain,
+    TotalsAggregate,
 )
 from supersetapiplus.core.api_model import ApiModel
 from supersetapiplus.core.typing import SerializableOptional
@@ -36,6 +37,7 @@ class TableOptionBase(Option):
 
 
 class TableOption(TableOptionBase):
+    totals_aggregate: TotalsAggregate = Field(default_factory=lambda: TotalsAggregate.ORIGINAL)
     row_limit: SerializableOptional[int] = 10000
     viz_type: ChartType = Field(default_factory=lambda: ChartType.TABLE)
     order_desc: SerializableOptional[bool] = True
