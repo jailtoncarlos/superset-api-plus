@@ -54,7 +54,7 @@ class KnownDivergenceWarning(UserWarning):
 
 
 def original_chart_result(client, source: dict, captures: dict) -> list:
-    """Fetch the ORIGINAL frontend result; constrain #62's timeout gap to this exact request site and UUID."""
+    """Fetch the ORIGINAL frontend result; constrain #174's timeout gap to this exact request site and UUID."""
     context = reference_context(source, captures)
     try:
         response = client.post(client.join_urls(client.charts.base_url, "data"), json=context)
