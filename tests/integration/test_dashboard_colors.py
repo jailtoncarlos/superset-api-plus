@@ -42,3 +42,80 @@ def test_labels_of_a_dashboard_are_given_per_chart_that_registers_labels(client,
     labels = client.dashboard_colors.dashboard_labels(dashboard.id)
     assert {chart_id: sorted(chart_labels) for chart_id, chart_labels in labels.items()} == {
         pie.id: ["North", "South"], word_cloud.id: ["North", "South"]}
+
+
+def test_label_color_table_is_stored_without_explicit_labels(client, cleanup, add_chart):
+    pie = add_chart("pie")
+    dashboard = Dashboard(dashboard_title=unique_name("colors"))
+    dashboard.json_metadata.set_color_scheme("supersetColors")
+    dashboard.json_metadata.label_colors = {"North": "#ff0000"}
+    dashboard.set_label_colors_table({pie.id: ["North", "South"]})
+    cleanup.dashboard(client.dashboards.add(dashboard))
+    stored = client.dashboards.get(dashboard.id).json_metadata
+    assert stored.map_label_colors == dashboard.json_metadata.map_label_colors
+    assert stored.label_colors == {"North": "#ff0000"}
+    assert "North" not in stored.map_label_colors
+
+
+def test_viewer_does_not_store_colors_on_reload_or_after_all_tabs(client, cleanup, add_chart, chromium):
+    """Exercise the frontend's color synchronization, with no dashboard write permission."""
+    import os
+    import uuid
+
+    import pytest
+    from playwright.sync_api import sync_playwright
+
+    from supersetapiplus.exceptions import ForbiddenError
+    from supersetapiplus.resources.security import Role
+
+    from .conftest import URL, name_filter, new_client, only_test_stack
+
+    if only_test_stack.args[0]:
+        pytest.skip("creates a user: local test stack only")
+    gamma = client.roles.find_one(name_filter("name", "Gamma"))
+    role = Role(name=unique_name("color-viewer"))
+    cleanup.role(client.roles.add(role))
+    role.set_permissions(client.permissions.find_by_display_names(["all datasource access on all_datasource_access"]))
+    username, password = unique_name("color-viewer"), f"Viewer-{uuid.uuid4().hex}!"
+    user = client.post(client.join_urls(URL, "api/v1/security/users/"), json={
+        "username": username, "password": password, "first_name": "Color", "last_name": "Viewer",
+        "email": f"{username}@example.com", "active": True, "roles": [gamma.id, role.id]}).json()
+    try:
+        charts = [add_chart("pie"), add_chart("pie")]
+        dashboard = Dashboard(dashboard_title=unique_name("color-tabs"), published=True)
+        layout = dashboard.reset_layout()
+        for index, chart in enumerate(charts):
+            tab = layout.add_tab(f"Colors {index + 1}")
+            layout.add_chart(chart, parent=layout.add_row(parent=tab), width=12, height=50)
+        dashboard.json_metadata.set_color_scheme("supersetColors")
+        dashboard.set_label_colors_table({chart.id: ["North", "South"] for chart in charts})
+        cleanup.dashboard(client.dashboards.add(dashboard))
+        client.dashboards.attach_charts(dashboard)
+        viewer = new_client(username=username, password=password)
+        with pytest.raises(ForbiddenError):
+            viewer.put(client.join_urls(URL, f"api/v1/dashboard/{dashboard.id}/colors"), json={})
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
+            context = browser.new_context()
+            context.add_cookies([{"name": name, "value": value, "url": URL}
+                                for name, value in viewer.session.cookies.get_dict().items()])
+            page = context.new_page()
+            writes = []
+            page.on("request", lambda request: writes.append(request.url)
+                    if request.method == "PUT" and request.url.endswith(f"/dashboard/{dashboard.id}/colors") else None)
+            page.goto(f"{URL}/superset/dashboard/{dashboard.id}/", wait_until="networkidle")
+            page.locator("canvas").first.wait_for(state="visible")
+            page.reload(wait_until="networkidle")
+            page.locator("canvas").first.wait_for(state="visible")
+            assert writes == []
+            page.get_by_text("Colors 2", exact=True).click()
+            page.wait_for_load_state("networkidle")
+            page.reload(wait_until="networkidle")
+            page.goto("about:blank")  # unload is when 6.1 persists its computed color table
+            assert writes == []
+            context.close()
+            browser.close()
+        assert client.dashboards.get(dashboard.id).json_metadata.map_label_colors == (
+            dashboard.json_metadata.map_label_colors)
+    finally:
+        client.delete(client.join_urls(URL, "api/v1/security/users", user["id"]))
