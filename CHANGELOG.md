@@ -4,6 +4,14 @@ Development changes for the `superset-7` branch are recorded in
 [the Superset 7 migration notes](docs/superset-7-migration.md). The release history below documents the 6.1 line;
 its legacy Explore route descriptions are historical. No 7.0 release is declared here.
 
+## Unreleased
+
+### Added
+
+* `Dashboard.set_label_colors_table()` fills categorical label colors reproducibly, reserves explicit
+  colors, and identifies labels shared by charts. A chart with more labels than colors, as a word cloud, repeats
+  them evenly, and a `LabelColorWarning` says how many; allocation fails explicitly when overlapping charts leave no distinct color (#135).
+
 ## 2.8.0 (2026-11-28)
 
 Features asked by the dashboard built in code (#638): scatter and Handlebars charts with formula annotation layers
