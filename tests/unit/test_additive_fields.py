@@ -1,10 +1,15 @@
-"""Pure additive7 serialization; server behavior is checked against the real stack."""
+"""Pure additive7 serialization, and which uuid add() sends (a stand-in client, no HTTP); server behavior is checked
+against the real stack in tests/integration/test_additive_fields.py."""
+from types import SimpleNamespace
+
 import pytest
 
 from supersetapiplus import Dashboard
+from supersetapiplus.charts.charts import Charts
 from supersetapiplus.charts.table import TableChart
+from supersetapiplus.dashboards.dashboards import Dashboards
 from supersetapiplus.dashboards.metadata import Metadata
-from supersetapiplus.resources.datasets import Dataset
+from supersetapiplus.resources.datasets import Dataset, Datasets
 
 
 @pytest.mark.parametrize("model,payload", [
@@ -42,3 +47,47 @@ def test_dashboard_async_mode_choices_are_extracted_from_backend_validation():
     assert extractor.metadata_async_modes(source) == ["default", "force_on", "force_off"]
     with pytest.raises(ValueError):
         extractor.metadata_async_modes("async_mode = fields.Str()")
+
+
+class FakeClient:
+    """Records what add() sends and answers with a new id and uuid, as POST does on Superset 7.0."""
+    subjects = None
+
+    def __init__(self):
+        self.sent = []
+
+    base_url = "http://superset.test/api/v1"
+
+    @staticmethod
+    def join_urls(*args):
+        return "/".join(str(arg).strip("/") for arg in args)
+
+    def post(self, url, json):
+        self.sent.append(json)
+        number = len(self.sent)
+        return SimpleNamespace(json=lambda: {"id": number, "uuid": json.get("uuid") or f"created-{number}"})
+
+
+@pytest.mark.parametrize("model,repository", [(Dashboard, Dashboards), (Dataset, Datasets), (TableChart, Charts)])
+def test_adding_a_read_object_does_not_send_the_uuid_of_the_original(model, repository):
+    client = FakeClient()
+    copy = model.from_json({"id": 7, "uuid": "original"})
+    copy.id = None  # clearing only the id, as before 7.0
+    assert repository(client).add(copy) == 1
+    assert "uuid" not in client.sent[0]
+    assert copy.uuid == "created-1"
+    repository(client).add(copy)  # what was just created is stored too: adding it again is another copy
+    assert "uuid" not in client.sent[1] and copy.uuid == "created-2"
+    assert copy.to_json(columns=list(model.PUT_FIELDS))["uuid"] == "created-2"  # an update keeps the identity
+
+
+@pytest.mark.parametrize("model,repository", [(Dashboard, Dashboards), (Dataset, Datasets), (TableChart, Charts)])
+def test_a_uuid_assigned_in_the_code_is_sent(model, repository):
+    client = FakeClient()
+    read = model.from_json({"id": 7, "uuid": "original"})
+    read.uuid = "chosen"
+    repository(client).add(read)
+    again = model.from_json({"id": 7, "uuid": "original"})
+    again.uuid = "original"
+    repository(client).add(again)
+    assert [payload["uuid"] for payload in client.sent] == ["chosen", "original"]
