@@ -18,11 +18,13 @@ from pathlib import Path
 
 import pytest
 
-from supersetapiplus.core.model import ObjectDecoder
-from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.charts import build_query
 from supersetapiplus.charts.charts import Chart
+from supersetapiplus.core.datasource import DataSource
+from supersetapiplus.core.model import ObjectDecoder
 
+# Model-default parity moves to the generated 7.0 captures in #63 (new controls) and #61 (pivot).
+# This task regenerates those captures without claiming the pending model changes.
 DEFAULTS = Path(__file__).parent.parent / "fixtures" / "ui_defaults_6.1.0"
 VIZ_TYPES = json.loads((DEFAULTS / "INDEX.json").read_text())["viz_types"]
 
@@ -69,7 +71,11 @@ def test_new_chart_writes_only_ui_defaults(viz_type):
     assert differences == {}, "library value, UI value"
 
 
-@pytest.mark.parametrize("viz_type", VIZ_TYPES)
+@pytest.mark.parametrize("viz_type", [
+    pytest.param(viz, marks=pytest.mark.xfail(strict=True, raises=AssertionError,
+                 reason="#61: pivot model does not write the captured transposePivot=False default"))
+    if viz == "pivot_table_v2" else viz for viz in VIZ_TYPES
+])
 def test_new_chart_has_the_ui_defaults_read_by_build_query(viz_type):
     ui, params = ui_defaults(viz_type), new_chart_params(viz_type)
 

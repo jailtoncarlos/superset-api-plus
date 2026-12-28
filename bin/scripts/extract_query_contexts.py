@@ -11,17 +11,18 @@ Viz types without an example chart (handlebars) and controls the examples do not
 on the scatter chart) are captured the same way on a chart the script creates with the fixed params in
 CREATED_CHARTS on an example dataset (removed afterwards); the capture is named by the key.
 
-Legacy plugins (`useLegacyApi`, e.g. cal_heatmap) do not call /api/v1/chart/data, and the examples have
+On Superset 6.1, legacy plugins (`useLegacyApi`, e.g. cal_heatmap) do not call /api/v1/chart/data, and the examples have
 no cal_heatmap. For them the script creates a chart with the fixed params in LEGACY_CHARTS on an example
 dataset, saves it through Explore (Save, overwrite) and records the query_context of the PUT the frontend
-sends (`saveModalActions` → `buildV1ChartDataPayload`); the chart is removed afterwards.
+sends (`saveModalActions` → `buildV1ChartDataPayload`); the chart is removed afterwards. On 7.0 the
+calendar uses API v1 and is captured on opening, like other plugins.
 
 Requires the test stack with the public examples (SUPERSET_LOAD_EXAMPLES=1) and Playwright
 (`pip install playwright`; it uses the installed Chromium or `CHROME_PATH`).
 
 Usage:
     SUPERSET_URL=... SUPERSET_USERNAME=... SUPERSET_PASSWORD=... \\
-        python bin/scripts/extract_query_contexts.py 6.1.0
+        python bin/scripts/extract_query_contexts.py 7.0.0rc3
 """
 import json
 import os
@@ -185,8 +186,12 @@ def main(version: str) -> None:
             write_json(target_dir / f"{name}.json", normalize(capture_created(client, page, url, name, params)))
             captured[name] = f"created and opened in Explore (params in CREATED_CHARTS, dataset {LEGACY_DATASET})"
         for viz_type, params in LEGACY_CHARTS.items():
-            write_json(target_dir / f"{viz_type}.json", normalize(capture_on_save(client, page, url, viz_type, params)))
-            captured[viz_type] = f"saved from Explore (params in LEGACY_CHARTS, dataset {LEGACY_DATASET})"
+            if int(version.split(".")[0]) >= 7:
+                result = capture_created(client, page, url, viz_type, {"viz_type": viz_type, **params})
+            else:
+                result = capture_on_save(client, page, url, viz_type, params)
+            write_json(target_dir / f"{viz_type}.json", normalize(result))
+            captured[viz_type] = f"captured from Explore (params in LEGACY_CHARTS, dataset {LEGACY_DATASET})"
         browser.close()
 
     write_json(target_dir / "INDEX.json", captured)

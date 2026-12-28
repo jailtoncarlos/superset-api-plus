@@ -1,4 +1,4 @@
-"""Explore's normalization of the stored params before buildQuery (Superset 6.1.0): params → form_data.
+"""Explore's normalization of the stored params before buildQuery (Superset 7.0.0rc3): params → form_data.
 
 A chart saved in Superset is shown, and its ``query_context`` saved, by Explore, which does not build the query from
 the params as stored. It first turns them into the form_data of the chart's controls:
@@ -19,7 +19,8 @@ the params as stored. It first turns them into the form_data of the chart's cont
 :func:`explore_form_data` applies these steps to the params, so the library builds the query Explore builds. The
 controls of each viz_type among the keys buildQuery reads (:data:`QUERY_CONTROLS`) are captured from Explore by
 bin/scripts/extract_ui_controls.py (``tests/fixtures/ui_controls_<version>.json``); the defaults are those of the
-chart models, which are the UI defaults (tests/unit/test_ui_defaults.py). Values Explore takes from the dataset (its
+chart models (tests/unit/test_ui_defaults.py); parity for newly introduced model controls is tracked in #63.
+Values Explore takes from the dataset (its
 temporal columns) need :class:`DatasetTime`; without it those steps keep the stored values.
 """
 from __future__ import annotations
@@ -43,27 +44,28 @@ TEMPORAL_LOOKUP_VIZ_TYPES = frozenset(("table", "box_plot", "pivot_table_v2"))
 # plugin); the other viz types with an x axis use displayTimeRelatedControls (the x axis is temporal).
 TIME_GRAIN_SHOWN_BY = {"table": ("groupby",), "box_plot": ("columns",), "pivot_table_v2": ("groupbyColumns", "groupbyRows")}
 
-# Generated from tests/fixtures/ui_controls_6.1.0.json (bin/scripts/extract_ui_controls.py); checked by
+# Generated from tests/fixtures/ui_controls_7.0.0rc3.json (bin/scripts/extract_ui_controls.py); checked by
 # tests/unit/test_explore_form_data.py.
 PROBED_KEYS: frozenset[str] = frozenset((
     "adhoc_filters", "aggregation", "all_columns", "annotation_layers", "bins", "column", "columns",
-    "comparison_type", "contributionMode", "cumulative", "entity", "forecastEnabled", "forecastInterval",
-    "forecastPeriods", "forecastSeasonalityDaily", "forecastSeasonalityWeekly", "forecastSeasonalityYearly",
-    "granularity", "granularity_sqla", "group_others_when_limit_reached", "groupby", "groupbyColumns",
-    "groupbyRows", "limit", "metric", "metric_2", "metrics", "min_periods", "normalize", "normalize_across",
-    "order_by_cols", "order_desc", "percent_metric_calculation", "percent_metrics", "query_mode",
-    "resample_method", "resample_rule", "rolling_periods", "rolling_type", "row_limit", "row_offset",
-    "secondary_metric", "series", "series_columns", "series_limit", "series_limit_metric", "server_page_length",
-    "server_pagination", "show_empty_columns", "show_totals", "size", "sort_by_metric", "sort_x_axis",
-    "sort_y_axis", "start_date_offset", "time_compare", "time_grain_sqla", "time_range",
-    "timeseries_limit_metric", "truncate_metric", "whiskerOptions", "x", "x_axis", "x_axis_sort",
+    "comparison_type", "contributionMode", "cumulative", "domain_granularity", "entity", "forecastEnabled",
+    "forecastInterval", "forecastPeriods", "forecastSeasonalityDaily", "forecastSeasonalityWeekly",
+    "forecastSeasonalityYearly", "granularity", "granularity_sqla", "group_others_when_limit_reached", "groupby",
+    "groupbyColumns", "groupbyRows", "limit", "metric", "metric_2", "metrics", "min_periods", "normalize",
+    "normalize_across", "order_by_cols", "order_desc", "percent_metric_calculation", "percent_metrics",
+    "query_mode", "resample_fill_time_range", "resample_method", "resample_rule", "rolling_periods",
+    "rolling_type", "row_limit", "row_offset", "secondary_metric", "series", "series_columns", "series_limit",
+    "series_limit_metric", "server_page_length", "server_pagination", "show_empty_columns", "show_totals", "size",
+    "sort_by_metric", "sort_by_series", "sort_x_axis", "sort_y_axis", "start_date_offset", "subdomain_granularity",
+    "time_compare", "time_compare_full_range", "time_grain_sqla", "time_range", "timeseries_limit_metric",
+    "totals_aggregate", "transposePivot", "truncate_metric", "whiskerOptions", "x", "x_axis", "x_axis_sort",
     "x_axis_sort_asc", "y",
 ))
 # viz_type -> the keys of PROBED_KEYS that are controls of its control panel.
 QUERY_CONTROLS: dict[str, frozenset[str]] = {
     "big_number": frozenset((
-        "adhoc_filters", "aggregation", "metric", "min_periods", "resample_method", "resample_rule",
-        "rolling_periods", "rolling_type", "time_grain_sqla", "x_axis",
+        "adhoc_filters", "aggregation", "metric", "min_periods", "resample_fill_time_range", "resample_method",
+        "resample_rule", "rolling_periods", "rolling_type", "time_grain_sqla", "x_axis",
     )),
     "big_number_total": frozenset((
         "adhoc_filters", "metric",
@@ -76,38 +78,43 @@ QUERY_CONTROLS: dict[str, frozenset[str]] = {
         "adhoc_filters", "entity", "row_limit", "series", "size", "x", "y",
     )),
     "cal_heatmap": frozenset((
-        "adhoc_filters", "granularity_sqla", "metrics", "time_range",
+        "adhoc_filters", "domain_granularity", "granularity_sqla", "metrics", "subdomain_granularity",
+        "time_range",
     )),
     "echarts_area": frozenset((
         "adhoc_filters", "annotation_layers", "comparison_type", "contributionMode", "forecastEnabled",
         "forecastInterval", "forecastPeriods", "forecastSeasonalityDaily", "forecastSeasonalityWeekly",
         "forecastSeasonalityYearly", "group_others_when_limit_reached", "groupby", "limit", "metrics",
-        "min_periods", "order_desc", "resample_method", "resample_rule", "rolling_periods", "rolling_type",
-        "row_limit", "show_empty_columns", "time_compare", "time_grain_sqla", "timeseries_limit_metric",
-        "truncate_metric", "x_axis", "x_axis_sort", "x_axis_sort_asc",
+        "min_periods", "order_desc", "resample_fill_time_range", "resample_method", "resample_rule",
+        "rolling_periods", "rolling_type", "row_limit", "show_empty_columns", "time_compare",
+        "time_compare_full_range", "time_grain_sqla", "timeseries_limit_metric", "truncate_metric", "x_axis",
+        "x_axis_sort", "x_axis_sort_asc",
     )),
     "echarts_timeseries_bar": frozenset((
         "adhoc_filters", "annotation_layers", "comparison_type", "contributionMode", "forecastEnabled",
         "forecastInterval", "forecastPeriods", "forecastSeasonalityDaily", "forecastSeasonalityWeekly",
         "forecastSeasonalityYearly", "group_others_when_limit_reached", "groupby", "limit", "metrics",
-        "min_periods", "order_desc", "resample_method", "resample_rule", "rolling_periods", "rolling_type",
-        "row_limit", "show_empty_columns", "time_compare", "time_grain_sqla", "timeseries_limit_metric",
-        "truncate_metric", "x_axis", "x_axis_sort", "x_axis_sort_asc",
+        "min_periods", "order_desc", "resample_fill_time_range", "resample_method", "resample_rule",
+        "rolling_periods", "rolling_type", "row_limit", "show_empty_columns", "time_compare",
+        "time_compare_full_range", "time_grain_sqla", "timeseries_limit_metric", "truncate_metric", "x_axis",
+        "x_axis_sort", "x_axis_sort_asc",
     )),
     "echarts_timeseries_line": frozenset((
         "adhoc_filters", "annotation_layers", "comparison_type", "contributionMode", "forecastEnabled",
         "forecastInterval", "forecastPeriods", "forecastSeasonalityDaily", "forecastSeasonalityWeekly",
         "forecastSeasonalityYearly", "group_others_when_limit_reached", "groupby", "limit", "metrics",
-        "min_periods", "order_desc", "resample_method", "resample_rule", "rolling_periods", "rolling_type",
-        "row_limit", "show_empty_columns", "time_compare", "time_grain_sqla", "timeseries_limit_metric",
-        "truncate_metric", "x_axis", "x_axis_sort", "x_axis_sort_asc",
+        "min_periods", "order_desc", "resample_fill_time_range", "resample_method", "resample_rule",
+        "rolling_periods", "rolling_type", "row_limit", "show_empty_columns", "time_compare",
+        "time_compare_full_range", "time_grain_sqla", "timeseries_limit_metric", "truncate_metric", "x_axis",
+        "x_axis_sort", "x_axis_sort_asc",
     )),
     "echarts_timeseries_scatter": frozenset((
         "adhoc_filters", "annotation_layers", "comparison_type", "contributionMode", "forecastEnabled",
         "forecastInterval", "forecastPeriods", "forecastSeasonalityDaily", "forecastSeasonalityWeekly",
-        "forecastSeasonalityYearly", "group_others_when_limit_reached", "groupby", "limit", "metrics", "min_periods",
-        "order_desc", "resample_method", "resample_rule", "rolling_periods", "rolling_type", "row_limit",
-        "show_empty_columns", "time_compare", "time_grain_sqla", "timeseries_limit_metric", "truncate_metric", "x_axis",
+        "forecastSeasonalityYearly", "group_others_when_limit_reached", "groupby", "limit", "metrics",
+        "min_periods", "order_desc", "resample_fill_time_range", "resample_method", "resample_rule",
+        "rolling_periods", "rolling_type", "row_limit", "show_empty_columns", "size", "time_compare",
+        "time_compare_full_range", "time_grain_sqla", "timeseries_limit_metric", "truncate_metric", "x_axis",
         "x_axis_sort", "x_axis_sort_asc",
     )),
     "funnel": frozenset((
@@ -129,15 +136,16 @@ QUERY_CONTROLS: dict[str, frozenset[str]] = {
     )),
     "mixed_timeseries": frozenset((
         "adhoc_filters", "annotation_layers", "comparison_type", "groupby", "limit", "metrics", "min_periods",
-        "order_desc", "resample_method", "resample_rule", "rolling_periods", "rolling_type", "row_limit",
-        "time_compare", "time_grain_sqla", "timeseries_limit_metric", "truncate_metric", "x_axis",
+        "order_desc", "resample_fill_time_range", "resample_method", "resample_rule", "rolling_periods",
+        "rolling_type", "row_limit", "time_compare", "time_grain_sqla", "timeseries_limit_metric",
+        "truncate_metric", "x_axis",
     )),
     "pie": frozenset((
         "adhoc_filters", "groupby", "metric", "row_limit", "sort_by_metric",
     )),
     "pivot_table_v2": frozenset((
         "adhoc_filters", "groupbyColumns", "groupbyRows", "metrics", "order_desc", "row_limit", "series_limit",
-        "series_limit_metric", "time_grain_sqla",
+        "series_limit_metric", "time_grain_sqla", "transposePivot",
     )),
     "sunburst_v2": frozenset((
         "adhoc_filters", "columns", "metric", "row_limit", "secondary_metric", "sort_by_metric",
@@ -146,13 +154,13 @@ QUERY_CONTROLS: dict[str, frozenset[str]] = {
         "adhoc_filters", "all_columns", "comparison_type", "groupby", "metrics", "order_by_cols", "order_desc",
         "percent_metric_calculation", "percent_metrics", "query_mode", "row_limit", "server_page_length",
         "server_pagination", "show_totals", "start_date_offset", "time_compare", "time_grain_sqla",
-        "timeseries_limit_metric",
+        "timeseries_limit_metric", "totals_aggregate",
     )),
     "treemap_v2": frozenset((
         "adhoc_filters", "groupby", "metric", "row_limit", "sort_by_metric",
     )),
     "word_cloud": frozenset((
-        "adhoc_filters", "metric", "row_limit", "series", "sort_by_metric",
+        "adhoc_filters", "metric", "row_limit", "series", "sort_by_metric", "sort_by_series",
     )),
 }
 
@@ -251,6 +259,10 @@ def _initial_values(form_data: dict[str, Any], viz_type: str, controls: frozense
     # xAxisMixin (shared-controls/mixins.tsx): the legacy time column becomes the x axis.
     if "x_axis" in controls and form_data.get("granularity_sqla") and not form_data.get("x_axis"):
         form_data["x_axis"] = form_data["granularity_sqla"]
+    # BigNumberWithTrendline/controlPanel.tsx uses temporalColumnMixin: the dataset supplies x_axis's default.
+    if viz_type == "big_number" and dataset is not None and form_data.get("x_axis") is None:
+        if dataset.default:
+            form_data["x_axis"] = dataset.default
     # Box plot "Distribute across" (BoxPlot/controlPanel.ts): the dataset's temporal column when empty.
     if viz_type == "box_plot" and dataset is not None and dataset.default and not form_data.get("columns"):
         form_data["columns"] = [dataset.default]

@@ -1,8 +1,8 @@
-"""Port of the Superset frontend `buildQuery` (Superset 6.1.0): chart `form_data` (params) → `query_context`.
+"""Port of the Superset frontend `buildQuery` (Superset 7.0.0rc3): chart `form_data` (params) → `query_context`.
 
 In the Superset UI the `query_context` saved with a chart is not edited by the user: each plugin derives it
 from the form data with its `buildQuery`. This module mirrors that code so charts built by the library carry
-the same `query_context` the UI would save. Sources (superset-frontend, tag 6.1.0):
+the same `query_context` the UI would save. Sources (superset-frontend, tag 7.0.0rc3):
 
 - ``packages/superset-ui-core/src/query``: ``buildQueryContext``, ``buildQueryObject``, ``extractQueryFields``,
   ``extractExtras``, ``processFilters``, ``convertFilter``, ``normalizeOrderBy``, ``normalizeTimeColumn``,
@@ -50,6 +50,7 @@ _BASE_KEYS = (
 )
 _QUERY_FIELD_ALIASES = {
     "metric": "metrics", "metric_2": "metrics", "secondary_metric": "metrics", "x": "metrics", "y": "metrics",
+    "left_metric": "metrics", "right_metric": "metrics",
     "size": "metrics", "all_columns": "columns", "series": "groupby", "order_by_cols": "orderby",
 }
 _RESERVED_EXTRA_FILTER_COLUMNS = {
@@ -401,6 +402,8 @@ def build_query_context(form_data: dict[str, Any],
             query["post_processing"] = [rule for rule in query["post_processing"] if rule]
     if is_x_axis_set(form_data):
         queries = [normalize_time_column(form_data, query) for query in queries]
+    if _datasource(form_data.get("datasource")).get("type") == "semantic_view":
+        queries = [_semantic_series_limit(query) for query in queries]
     context: dict[str, Any] = drop_unset({
         "datasource": _datasource(form_data.get("datasource")),
         "force": form_data.get("force") or False,
@@ -409,7 +412,16 @@ def build_query_context(form_data: dict[str, Any],
         "result_format": form_data.get("result_format") or "json",
         "result_type": form_data.get("result_type") or "full",
     })
+    if form_data.get("force_nonce"):
+        context["force_nonce"] = form_data["force_nonce"]
     return context
+
+
+def _semantic_series_limit(query: dict[str, Any]) -> dict[str, Any]:
+    inferred = query.get("is_timeseries") and query.get("metrics") and query.get("columns")
+    if js_number(query.get("series_limit")) > 0 and not query.get("series_columns") and not inferred:
+        return {**query, "series_limit": 0}
+    return query
 
 
 def _datasource(key: Any) -> dict[str, Any]:
@@ -419,7 +431,8 @@ def _datasource(key: Any) -> dict[str, Any]:
     if not isinstance(key, str) or "__" not in key:
         return {"id": UNSET, "type": UNSET}
     pk, kind = key.split("__", 1)
-    return {"id": int(pk) if pk.isdigit() else pk, "type": kind}
+    return {"id": int(pk) if pk.isdigit() else pk, "type": kind if kind in (
+        "table", "query", "dataset", "sl_table", "saved_query", "semantic_view") else "table"}
 
 
 # --- post-processing operators (superset-ui-chart-controls) -----------------------------------------
@@ -487,7 +500,9 @@ def resample_operator(form_data: dict[str, Any], query: dict[str, Any]) -> Any:
     rule = form_data.get("resample_rule")
     if not (method and rule):
         return UNSET
-    return {"operation": "resample", "options": {"method": method, "rule": rule, "fill_value": 0 if zero_fill else None}}
+    return {"operation": "resample", "options": {
+        "method": method, "rule": rule, "fill_value": 0 if zero_fill else None,
+        **({"fill_time_range": True} if form_data.get("resample_fill_time_range") else {})}}
 
 
 def rolling_window_operator(form_data: dict[str, Any], query: dict[str, Any]) -> Any:
@@ -538,7 +553,8 @@ def _time_comparison_renames(form_data: dict[str, Any], query: dict[str, Any], m
     pairs = []
     comparison = form_data.get("comparison_type")
     for with_offset, metric in metric_offsets(form_data, query).items():
-        offset = next((o for o in ensure_list(form_data.get("time_compare")) if o in with_offset), UNSET)
+        offset = next((o for o in ensure_list(form_data.get("time_compare"))
+                       if with_offset.endswith(f"{TIME_COMPARISON_SEPARATOR}{o}")), UNSET)
         source = with_offset if comparison == "values" else TIME_COMPARISON_SEPARATOR.join(
             [str(comparison), metric or "", with_offset])
         pairs.append((source, f"{metric}, {offset}" if metric_count > 1 else offset))
@@ -573,7 +589,9 @@ def prophet_operator(form_data: dict[str, Any], query: dict[str, Any]) -> Any:
     if not (form_data.get("forecastEnabled") and x_label):
         return UNSET
     return {"operation": "prophet", "options": {
-        "time_grain": form_data.get("time_grain_sqla", UNSET),
+        "time_grain": ((axis.get("timeGrain") if is_adhoc_column(axis := x_axis_column(form_data)) else None)
+                       or (query.get("extras") or {}).get("time_grain_sqla")
+                       or form_data.get("time_grain_sqla") or "P1D"),
         "periods": js_int(form_data.get("forecastPeriods"), math.nan),
         "confidence_interval": js_float(form_data.get("forecastInterval")),
         "yearly_seasonality": form_data.get("forecastSeasonalityYearly", UNSET),
@@ -583,7 +601,7 @@ def prophet_operator(form_data: dict[str, Any], query: dict[str, Any]) -> Any:
     }}
 
 
-_PERCENTILES = re.compile(r"(\d+)/(\d+) percentiles")
+_PERCENTILES = re.compile(r"(\d{1,3})/(\d{1,3}) percentiles")
 
 
 def boxplot_operator(form_data: dict[str, Any], query: dict[str, Any]) -> Any:
@@ -634,7 +652,7 @@ def build_word_cloud(form_data: dict[str, Any]) -> dict[str, Any]:
     orderby = []
     if form_data.get("sort_by_metric") and metric:
         orderby.append([metric, False])
-    if series:
+    if form_data.get("sort_by_series") is not False and series:
         orderby.append([series, True])
     apply = defined(row_limit) and row_limit != 0 and bool(orderby)
     return build_query_context(form_data, lambda base: [{**base, "orderby": orderby} if apply else base])
@@ -663,7 +681,11 @@ def build_treemap(form_data: dict[str, Any]) -> dict[str, Any]:
 
 def build_pivot_table_v2(form_data: dict[str, Any]) -> dict[str, Any]:
     grain = (form_data.get("extra_form_data") or {}).get("time_grain_sqla") or form_data.get("time_grain_sqla")
-    raw = [*ensure_list(form_data.get("groupbyColumns")), *ensure_list(form_data.get("groupbyRows"))]
+    # 7.0 orders the leaf dimensions by rows then columns, with the same transpose as its rollup levels.
+    rows, columns_dims = ((form_data.get("groupbyColumns"), form_data.get("groupbyRows"))
+                          if form_data.get("transposePivot")
+                          else (form_data.get("groupbyRows"), form_data.get("groupbyColumns")))
+    raw = [*ensure_list(rows), *ensure_list(columns_dims)]
     unique = [c for i, c in enumerate(raw) if not isinstance(c, str) or c not in raw[:i]]
     lookup = dict(form_data.get("temporal_columns_lookup") or {})
     if isinstance(form_data.get("granularity_sqla"), str):
@@ -719,13 +741,14 @@ def build_timeseries(form_data: dict[str, Any]) -> dict[str, Any]:
                  "columns": _x_axis_and_groupby(form_data, groupby),
                  "series_columns": groupby,
                  "orderby": normalize_orderby(base).get("orderby", UNSET),
-                 "time_offsets": offsets}
+                 "time_offsets": offsets,
+                 "time_compare_full_range": bool(offsets and form_data.get("time_compare_full_range"))}
         if not is_x_axis_set(form_data):
             query["is_timeseries"] = True
         query["post_processing"] = [
             _timeseries_pivot(form_data, base), resample_operator(form_data, base),
             rolling_window_operator(form_data, base), time_compare_operator(form_data, base),
-            rename_operator(form_data, base), contribution_operator(form_data, base, offsets),
+            contribution_operator(form_data, base, offsets), rename_operator(form_data, base),
             sort_operator(form_data, base), flatten_operator(form_data, base), prophet_operator(form_data, base)]
         return [query]
 
@@ -757,7 +780,7 @@ def build_mixed_timeseries(form_data: dict[str, Any]) -> dict[str, Any]:
             query["post_processing"] = [
                 _timeseries_pivot(fd, query), resample_operator(fd, query), rolling_window_operator(fd, query),
                 time_compare_operator(fd, query), rename_operator(fd, query), flatten_operator(fd, query)]
-            return [normalize_orderby(query)]
+            return [{**query, "orderby": normalize_orderby(query).get("orderby", UNSET)}]
         return build
 
     first, second = (remove_form_data_suffix(form_data, "_b"), retain_form_data_suffix(form_data, "_b"))
@@ -825,9 +848,21 @@ def _table_extra_queries(form_data: dict[str, Any], query: dict[str, Any], mode:
         extra.append({**query, "columns": [], "metrics": percent_metrics, "post_processing": [], "row_limit": 0,
                       "row_offset": 0, "orderby": [], "is_timeseries": False})
     if query.get("metrics") and form_data.get("show_totals") and mode == QUERY_MODE_AGGREGATE:
-        extra.append({**query, "columns": [], "row_limit": 0, "row_offset": 0, "post_processing": [],
+        extra.append({**query, "columns": [], "row_limit": 0, "row_offset": 0,
+                      "metrics": _totals_metrics(query["metrics"], form_data.get("totals_aggregate")),
+                      "post_processing": [rule for rule in query.get("post_processing", [])
+                                          if rule and rule.get("operation") == "contribution"],
                       "order_desc": UNSET, "orderby": UNSET})
     return extra
+
+
+def _totals_metrics(metrics: list[Any], aggregate: object) -> list[Any]:
+    """getTotalsMetrics/toTotalsAggregate: saved and SQL metrics keep their native aggregate."""
+    if aggregate not in ("SUM", "AVG"):
+        return metrics
+    return [{**metric, "aggregate": aggregate}
+            if isinstance(metric, dict) and metric.get("expressionType") == "SIMPLE" else metric
+            for metric in metrics]
 
 
 def _is_download(form_data: dict[str, Any]) -> bool:
@@ -838,12 +873,14 @@ def _is_download(form_data: dict[str, Any]) -> bool:
 def _table_paging(form_data: dict[str, Any]) -> dict[str, Any]:
     """Row window of the main query (no ownState: first page, as when the chart is saved)."""
     if _is_download(form_data):
-        return {"row_limit": js_number(form_data.get("row_limit") or 0) or 0, "row_offset": 0}
+        limit = form_data.get("row_limit")
+        return {"row_limit": js_number(limit) if limit is not None else UNSET, "row_offset": 0}
     if form_data.get("server_pagination"):
-        page_size = form_data.get("server_page_length", UNSET)
-        # row_offset is currentPage * pageSize with currentPage 0: NaN (null) without a page size.
-        offset = math.nan if page_size is UNSET or math.isnan(float(js_number(page_size))) else 0
-        return {"row_limit": page_size, "row_offset": offset}
+        page_size = js_number(form_data.get("server_page_length"))
+        page_size = page_size if js_truthy(page_size) else 0
+        configured = js_number(form_data.get("row_limit"))
+        configured = configured if js_truthy(configured) else 0
+        return {"row_limit": min(page_size, configured) if configured > 0 else page_size, "row_offset": 0}
     return {}
 
 
@@ -924,7 +961,9 @@ def build_histogram(form_data: dict[str, Any]) -> dict[str, Any]:
     """Histogram buildQuery: the groupby columns and the binned column, without metrics."""
     columns = [*ensure_list(form_data.get("groupby", [])), form_data.get("column", UNSET)]
     return build_query_context(form_data, lambda base: [{
-        **base, "columns": columns, "post_processing": [histogram_operator(form_data, base)], "metrics": UNSET}])
+        **base, "columns": columns, "post_processing": [histogram_operator(form_data, base)],
+        "metrics": [{"expressionType": "SQL", "sqlExpression": "COUNT(*)", "label": "COUNT(*)"}]
+        if any(f.get("clause") == "HAVING" for f in form_data.get("adhoc_filters") or []) else UNSET}])
 
 
 def build_heatmap(form_data: dict[str, Any]) -> dict[str, Any]:
