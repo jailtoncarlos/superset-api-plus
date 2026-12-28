@@ -84,6 +84,8 @@ class ApiModel(PersistenceMixin, ParseMixin, BaseModel):
     # replaced, never mutated), and the fields assigned after reading.
     _read_references: dict[str, tuple[object, ...]] = {}
     _assigned_references: frozenset[str] = frozenset()
+    # UUID of the object Superset has (read, or returned on create); None once the code assigns one.
+    _stored_uuid: str | None = None
 
     # --- reading -----------------------------------------------------------------------------------
 
@@ -128,6 +130,8 @@ class ApiModel(PersistenceMixin, ParseMixin, BaseModel):
         super().__setattr__(name, value)
         if name in self.ID_REFERENCE_FIELDS and self._read_from_superset:
             self._assigned_references = self._assigned_references | {name}
+        if name == "uuid":
+            self._stored_uuid = None
 
     def references_set_in_code(self, name: str) -> bool:
         """Whether the relation `name` (one of ID_REFERENCE_FIELDS) holds what the code set, not what was read from
@@ -143,18 +147,22 @@ class ApiModel(PersistenceMixin, ParseMixin, BaseModel):
         return isinstance(current, list) and bool(current)  # the default list, filled in place
 
     def mark_references_read(self, names: Iterable[str]) -> None:
-        """Records the relations `names` (those of ID_REFERENCE_FIELDS) as holding what Superset has: after a
-        reload, or once the library itself wrote them. Later assignments or changes in place count as the code's."""
+        """Records the relations `names` (those of ID_REFERENCE_FIELDS), and the uuid, as holding what Superset has:
+        after a reload, or once the library itself wrote them. Later assignments or changes in place count as the
+        code's."""
         for name in set(names) & set(self.ID_REFERENCE_FIELDS):
             value = getattr(self, name)
             if isinstance(value, list):
                 self._read_references = {**self._read_references, name: reference_ids(value)}
             self._assigned_references = self._assigned_references - {name}
+        if "uuid" in names:
+            self._stored_uuid = getattr(self, "uuid", None)
 
     def model_post_init(self, context: Any) -> None:
         if (context or {}).get(_READ):
             self._read_from_superset = True
             self._read_keys = frozenset(self.model_fields_set)
+            self._stored_uuid = self.__dict__.get("uuid")
             self._read_references = {name: reference_ids(getattr(self, name)) for name in self.ID_REFERENCE_FIELDS
                                      if name in self._read_keys and isinstance(getattr(self, name), list)}
             for name in type(self).model_fields:
