@@ -24,6 +24,6 @@ def test_copy_scope_order_is_compared_without_mutating_or_reordering_the_request
 def test_scope_comparison_still_rejects_missing_extra_and_duplicate_ids_and_other_list_order():
     expected = {"chartsInScope": [3, 1, 2], "excluded": [3, 1]}
     assert differences(ordered_scope_ids(expected), ordered_scope_ids({**expected, "chartsInScope": [1, 2, 3]})) == []
-    for changed in ([1, 2], [1, 2, 3, 4], [1, 2, 2]):
+    for changed in ([1, 2], [1, 2, 3, 4], [1, 2, 2], [1, 2, 3, 3]):
         assert differences(ordered_scope_ids(expected), ordered_scope_ids({**expected, "chartsInScope": changed}))
     assert differences(ordered_scope_ids(expected), ordered_scope_ids({**expected, "excluded": [1, 3]}))
