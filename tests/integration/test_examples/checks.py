@@ -157,6 +157,22 @@ def remap_metadata(metadata: dict[str, Any], id_map: dict[int, int]) -> dict[str
     return metadata
 
 
+def ordered_scope_ids(value: Any) -> Any:
+    """Compare scope membership independently of ID order, without mutating stored metadata.
+
+    Superset 7.0.0rc3 dashboards/filter_scope.py:get_chart_ids_in_scope selects scope
+    membership and derive_metadata_scopes emits it in dashboard.slices relationship order.
+    The Sales copy therefore returns the same scoped charts in another order. Only
+    chartsInScope is normalized; duplicate IDs, missing IDs and every other list remain observable.
+    """
+    if isinstance(value, dict):
+        return {key: sorted(item) if key == "chartsInScope" and isinstance(item, list)
+                else ordered_scope_ids(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [ordered_scope_ids(item) for item in value]
+    return value
+
+
 # --- the checks ---------------------------------------------------------------------------------
 
 class ExampleDashboardChecks:
@@ -334,6 +350,8 @@ class ExampleDashboardChecks:
 
         read = stored(client, client.dashboards, copy_id)
 
+        expected = {**expected, "json_metadata": ordered_scope_ids(parsed(expected["json_metadata"]))}
+        read = {**read, "json_metadata": ordered_scope_ids(parsed(read["json_metadata"]))}
         assert field_differences(expected, read, DASHBOARD_FIELDS) == [], field_differences(expected, read, DASHBOARD_FIELDS)
         assert client.dashboards.get(copy_id).position_json.problems() == original.position_json.problems()
         url = client.join_urls(client.dashboards.base_url, copy_id, "charts")
