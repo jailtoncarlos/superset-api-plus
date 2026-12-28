@@ -218,8 +218,13 @@ this file and commit messages. The repository is public (GitHub/PyPI).
   Airflow version used by the integration that embeds this library, and the suite must pass with the lowest
   direct versions (CI job `lowest`).
 
-## Modelo padrão ao abrir pull requests
+## Default pull request template
 
-Use o [template padrão de PR da conta](https://github.com/jailtoncarlos/.github/blob/main/pull_request_template.md) ao abrir o PR. Na interface do GitHub, mantenha o conteúdo que vier preenchido; se usar CLI/API, leia o arquivo padrão e use-o como base do corpo do PR, em vez de montar um corpo sem o checklist. Não crie cópias locais da base comum.
+Use the [account's default pull request template](https://github.com/jailtoncarlos/.github/blob/main/pull_request_template.md)
+when opening a pull request. In the GitHub web interface, keep the content it fills in; with the CLI or the API, read
+the template file and base the body on it, instead of writing a body without the checklist. Do not create local
+copies of the shared base.
 
-Preencha os campos e evidências no SHA atual e mantenha as regras específicas deste repositório. A conferência pós-merge fica vinculada à issue de origem, com responsável e evidência esperada, sem marcar a caixa antes da verificação. Este modelo não altera aprovações, checks obrigatórios nem autoridade de merge.
+Fill in the fields and the evidence for the current commit SHA, and keep the rules specific to this repository.
+Post-merge checks stay linked to the originating issue, with an owner and the expected evidence, and their boxes stay
+unticked until the check is done. The template does not change approvals, required checks or merge authority.
