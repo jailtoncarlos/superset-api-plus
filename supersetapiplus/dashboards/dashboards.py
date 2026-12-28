@@ -105,8 +105,9 @@ class Dashboard(ApiModel):
         label. Nothing is changed on failure.
         Word clouds include all query words; editors may still store the smaller visible set.
         """
-        table, shared = label_color_table(labels_by_chart, self.json_metadata.color_scheme_domain,
-                                         self.json_metadata.label_colors, rule)
+        # A dashboard read from Superset may have neither key (or null): both read as empty here, not changed.
+        table, shared = label_color_table(labels_by_chart, self.json_metadata.color_scheme_domain or [],
+                                         self.json_metadata.label_colors or {}, rule)
         self.json_metadata.map_label_colors = table
         self.json_metadata.shared_label_colors = shared
 

@@ -235,6 +235,24 @@ def test_labels_with_an_explicit_color_do_not_count_against_the_scheme():
         label_color_table(overlapping, palette, {"fixed": "#123456"}, lambda label, choices: choices[0])
 
 
+@pytest.mark.parametrize("stored", [{}, {"label_colors": None}])
+def test_a_read_dashboard_without_explicit_colors_gets_its_table(stored):
+    from supersetapiplus.dashboards.dashboards import Dashboard
+    dashboard = Dashboard.from_json({"id": 1, "json_metadata": json.dumps(stored)})
+    dashboard.json_metadata.set_color_scheme("d3Category10")
+    dashboard.set_label_colors_table({1: ["a", "b"]})
+    assert set(dashboard.json_metadata.map_label_colors) == {"a", "b"}
+    assert not dashboard.json_metadata.label_colors  # what was read stays as it was
+
+
+@pytest.mark.parametrize("stored", [{}, {"color_scheme_domain": None}])
+def test_a_read_dashboard_without_a_scheme_domain_asks_for_the_scheme(stored):
+    from supersetapiplus.dashboards.dashboards import Dashboard
+    dashboard = Dashboard.from_json({"id": 1, "json_metadata": json.dumps(stored)})
+    with pytest.raises(ValueError, match="set_color_scheme"):
+        dashboard.set_label_colors_table({1: ["a"]})
+
+
 def test_colors_compare_ignoring_case_and_keep_the_spelling_of_the_scheme():
     from supersetapiplus.dashboards.colors import label_color_table
     palette = ["#1FA8C9", "#1fa8c9", "#Ff0000", "#454E7C"]
