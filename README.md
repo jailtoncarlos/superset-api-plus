@@ -346,6 +346,29 @@ for charts without categorical colors (tables, big numbers, heatmaps); `dashboar
 chart of a dashboard. They are what the dashboard's `map_label_colors` and `shared_label_colors` must cover. A word
 cloud colors only the words that fit on the screen, so all the words of its query are returned.
 
+Fill the label table explicitly after choosing the scheme, so labels keep the same colors across builds:
+
+```python
+dashboard.json_metadata.set_color_scheme("supersetColors")
+labels = client.dashboard_colors.dashboard_labels(dashboard.id)
+dashboard.set_label_colors_table(labels)
+dashboard.save()
+```
+
+The default rule hashes each label and allocates in sorted label order, avoiding colors already assigned
+within the same chart. A chart with more labels than the scheme has colors (the largest built-in scheme has
+20) cannot have distinct ones: its colors repeat, each about the same number of times, and the result is still
+the same on every build. This is the usual case of a word cloud, and it also applies to a chart with that many
+series. A `LabelColorWarning` then says how many colors repeat in each chart. Explicit `label_colors` remain separate and their colors are reserved (ignoring
+case). Shared labels are counted once per chart. A custom `rule(label, available_colors)` may choose one
+of the available colors, which compare ignoring case and are stored as the scheme spells them. Allocation raises
+`ValueError`, without changing the table, when no color scheme is set, when `label_colors` reserves every color,
+and when charts that fit the scheme overlap so much that no distinct color is left for a label; the greedy
+algorithm can also reject overlapping charts that another allocation could color. Use a larger palette in the
+last two cases. Rebuild the table after changing the scheme or labels.
+A word cloud includes every query word, while the frontend compares only words fitting the screen;
+editors may still send a successful color-table PUT, while viewers cannot save that smaller set.
+
 ### Dashboard themes
 
 A Superset 6.1 theme (an Ant Design configuration) can be bound to one dashboard. Its ECharts override tokens change
