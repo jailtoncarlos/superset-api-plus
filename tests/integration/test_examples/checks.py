@@ -14,7 +14,8 @@ and settings the synthetic payloads of the unit tests do not cover. For each exa
    ids remapped to the copies, reads back like the original, and the copies are associated with it.
 
 Charts of a viz_type the library does not model are reported (NotCoveredWarning) and copied through the raw API, so
-the dashboard copy points only to copies and the examples are not changed. Needs the test stack with ``SUPERSET_LOAD_EXAMPLES=1`` (loading takes a few minutes); skipped on an
+the dashboard copy points only to copies and the examples are not changed. Needs the test stack with
+``SUPERSET_LOAD_EXAMPLES=1`` (loading takes a few minutes); skipped on an
 instance without the example dashboard, or failed when ``SUPERSET_EXAMPLES_REQUIRED=1`` (the CI job ``examples``, so
 that a stack that did not load them does not pass). The copies use the test prefix and are removed at the end of the
 module.
@@ -141,6 +142,22 @@ def remap_metadata(metadata: dict[str, Any], id_map: dict[int, int]) -> dict[str
             config["id"] = id_map.get(config.get("id"), config.get("id"))
             remap_scope(config.get("crossFilters") or {}, id_map)
     return metadata
+
+
+def ordered_scope_ids(value: Any) -> Any:
+    """Compare scope membership independently of ID order, without mutating stored metadata.
+
+    Superset 7.0.0rc3 dashboards/filter_scope.py:get_chart_ids_in_scope selects scope
+    membership and derive_metadata_scopes emits it in dashboard.slices relationship order.
+    The Sales copy therefore returns the same scoped charts in another order. Only
+    chartsInScope is normalized; duplicate IDs, missing IDs and every other list remain observable.
+    """
+    if isinstance(value, dict):
+        return {key: sorted(item) if key == "chartsInScope" and isinstance(item, list)
+                else ordered_scope_ids(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [ordered_scope_ids(item) for item in value]
+    return value
 
 
 # --- the checks ---------------------------------------------------------------------------------
@@ -315,6 +332,8 @@ class ExampleDashboardChecks:
 
         read = stored(client, client.dashboards, copy_id)
 
+        expected = {**expected, "json_metadata": ordered_scope_ids(parsed(expected["json_metadata"]))}
+        read = {**read, "json_metadata": ordered_scope_ids(parsed(read["json_metadata"]))}
         assert field_differences(expected, read, DASHBOARD_FIELDS) == []
         assert client.dashboards.get(copy_id).position_json.problems() == original.position_json.problems()
         url = client.join_urls(client.dashboards.base_url, copy_id, "charts")
