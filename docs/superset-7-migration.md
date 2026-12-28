@@ -181,9 +181,12 @@ The pinned 7.0 API's schema-qualified get_or_create lookup uses the catalog supp
 while CreateDatasetCommand fills an omitted catalog from the database default. On the local stack, creation
 succeeds but repeating the omitted-catalog lookup returns 422 already-exists. Reusing the catalog returned by
 creation makes the full-identity lookup succeed. The SDK does not guess a catalog or hide unrelated 422 errors.
+While the server has this defect (#175), pass the catalog when you repeat the call:
+`client.datasets.get_or_create(name, database, schema=schema, catalog=dataset.catalog)`, where `dataset` is what
+the first call returned.
 
 The local SQLite metadata schema also retains legacy UNIQUE(table_name); the historical Superset migration
 attempts unsupported constraint alteration and suppresses its exception. No metadata schema or server migration
 was changed here. The real refresh/duplicate/create/repeat test now uses the normalized returned catalog and
 passes without its old expected-failure marker. The omitted-catalog upstream defect and legacy constraint
-remain unresolved; upstream reporting requires a separately authorized issue, so complete acceptance is open.
+remain unresolved; the report to Superset is tracked in #175.
