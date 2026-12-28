@@ -1,18 +1,33 @@
-"""Real 7.0 non-additive pivot query replay on public examples."""
+"""Real 7.0 non-additive pivot query replay on public examples (dataset of the Sales Dashboard example)."""
 import copy
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 from supersetapiplus.charts.build_query import query_context_for
 from supersetapiplus.charts.pivot_table_v2 import PivotTableV2Chart
+from supersetapiplus.exceptions import NotFound
 
-from .conftest import unique_name
+from ..conftest import unique_name
 
 
-def test_saved_non_additive_pivot_matches_frontend_rollup_data(client, cleanup):
-    reference = json.loads((Path(__file__).parents[1] / "fixtures/ui_query_contexts_7.0.0rc3" /
+@pytest.fixture
+def sales_dataset(client):
+    try:
+        return client.datasets.get_datasource("cleaned_sales_data")
+    except NotFound:
+        reason = "example dataset 'cleaned_sales_data' not loaded: start the stack with SUPERSET_LOAD_EXAMPLES=1"
+        if os.getenv("SUPERSET_EXAMPLES_REQUIRED") == "1":
+            pytest.fail(reason)
+        pytest.skip(reason)
+
+
+def test_saved_non_additive_pivot_matches_frontend_rollup_data(client, cleanup, sales_dataset):
+    reference = json.loads((Path(__file__).parents[2] / "fixtures/ui_query_contexts_7.0.0rc3" /
                             "pivot_table_v2_non_additive.json").read_text())
-    datasource = client.datasets.get_datasource("cleaned_sales_data")
+    datasource = sales_dataset
     form_data = {**reference["form_data"], "datasource": f"{datasource.id}__table"}
     derived = query_context_for(form_data)
     assert [{k: v for k, v in query.items() if k != "url_params"}

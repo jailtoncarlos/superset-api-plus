@@ -150,6 +150,9 @@ The checks are shared (`checks.py`); for each dashboard:
 - **dashboard copy**: a dashboard created through the library with the original layout and `json_metadata`,
   chart ids remapped to the copies as the Superset import does, reads back like the original.
 
+`test_pivot_grouping.py` replays a pivot table with a non-additive metric on the dataset of the Sales Dashboard; it is
+here because only the stack with the examples has that dataset.
+
 What is reported instead of failed (see the pytest warnings summary):
 
 - `NotCoveredWarning`: charts of a viz_type the library does not model. They are copied through the raw API, so
