@@ -191,6 +191,10 @@ class LayoutWarning(UserWarning):
     """A dashboard layout read from Superset breaks a rule of the dashboard renderer; it is sent as read."""
 
 
+class LabelColorWarning(UserWarning):
+    """A chart has more labels than available colors, so its label color table repeats some of them."""
+
+
 class SizingWarning(UserWarning):
     """A dashboard component's height does not fit its content (supersetapiplus.dashboards.layout.sizing): the
     content is cut or scrolls, or too much empty space is left. Its own class, not a LayoutWarning, so it can be
