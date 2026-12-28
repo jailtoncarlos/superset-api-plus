@@ -222,6 +222,19 @@ def test_chart_with_as_many_series_as_colors_gets_distinct_colors():
     assert sorted(table.values()) == sorted(palette)
 
 
+def test_labels_with_an_explicit_color_do_not_count_against_the_scheme():
+    """The chart draws four labels on a scheme of three colors, but one of them brings its own color."""
+    from supersetapiplus.dashboards.colors import label_color_table
+    palette = ["#aa0000", "#00bb00", "#0000cc"]
+    table, _ = label_color_table({1: ["fixed", "a", "b", "c"]}, palette, {"fixed": "#123456"},
+                                 lambda label, choices: choices[0])
+    assert table == dict(zip("abc", palette, strict=True))
+    # The chart fits the scheme, so it never repeats a color, even when the other charts leave none for "c".
+    overlapping = {1: ["fixed", "a", "b", "c"], 2: ["a", "a2", "a3"], 3: ["a3", "c"]}
+    with pytest.raises(ValueError, match="'c'"):
+        label_color_table(overlapping, palette, {"fixed": "#123456"}, lambda label, choices: choices[0])
+
+
 def test_colors_compare_ignoring_case_and_keep_the_spelling_of_the_scheme():
     from supersetapiplus.dashboards.colors import label_color_table
     palette = ["#1FA8C9", "#1fa8c9", "#Ff0000", "#454E7C"]
