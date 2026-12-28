@@ -359,7 +359,7 @@ The default rule hashes each label and allocates in sorted label order, avoiding
 within the same chart. A chart with more labels than the scheme has colors (the largest built-in scheme has
 20) cannot have distinct ones: its colors repeat, each about the same number of times, and the result is still
 the same on every build. This is the usual case of a word cloud, and it also applies to a chart with that many
-series. Explicit `label_colors` remain separate and their colors are reserved (ignoring
+series. A `LabelColorWarning` then says how many colors repeat in each chart. Explicit `label_colors` remain separate and their colors are reserved (ignoring
 case). Shared labels are counted once per chart. A custom `rule(label, available_colors)` may choose one
 of the available colors, which compare ignoring case and are stored as the scheme spells them. Allocation raises
 `ValueError`, without changing the table, when no color scheme is set, when `label_colors` reserves every color,

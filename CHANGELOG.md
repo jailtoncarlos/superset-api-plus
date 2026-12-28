@@ -6,7 +6,7 @@
 
 * `Dashboard.set_label_colors_table()` fills categorical label colors reproducibly, reserves explicit
   colors, and identifies labels shared by charts. A chart with more labels than colors, as a word cloud, repeats
-  them evenly; allocation fails explicitly when overlapping charts leave no distinct color (#135).
+  them evenly, and a `LabelColorWarning` says how many; allocation fails explicitly when overlapping charts leave no distinct color (#135).
 
 ## 2.8.0 (2026-11-28)
 

@@ -1,5 +1,6 @@
 """Dashboards."""
 import json
+import warnings
 from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar
 
@@ -10,12 +11,12 @@ from typing_extensions import Self
 from supersetapiplus.core.api_model import ApiModel
 from supersetapiplus.core.references import SavedChart
 from supersetapiplus.core.typing import SerializableOptional
-from supersetapiplus.dashboards.colors import ColorRule, label_color_table, stable_label_color
+from supersetapiplus.dashboards.colors import ColorRule, label_color_table, repeated_colors, stable_label_color
 from supersetapiplus.dashboards.layout import DashboardLayout, Height, LayoutParent
 from supersetapiplus.dashboards.layout.sizing import BarsContent, TableContent
 from supersetapiplus.dashboards.metadata import Metadata
 from supersetapiplus.deprecation import module_aliases
-from supersetapiplus.exceptions import DashboardValidationError, UnsupportedTypeError
+from supersetapiplus.exceptions import DashboardValidationError, LabelColorWarning, UnsupportedTypeError
 from supersetapiplus.resources.repository import ApiModelFactories, UnsupportedObject
 from supersetapiplus.resources.themes import Theme
 
@@ -100,7 +101,8 @@ class Dashboard(ApiModel):
         """Fill categorical colors from chart labels using the configured scheme domain.
 
         Explicit label colors are preserved and reserved. Allocation is deterministic. A chart gets
-        distinct colors, unless it has more labels than the scheme has colors: then colors repeat evenly.
+        distinct colors, unless it has more labels than the scheme has colors: then colors repeat evenly, and a
+        LabelColorWarning says how many repeat in each chart.
         Raises ValueError without a color scheme, or when overlapping charts leave no distinct color for a
         label. Nothing is changed on failure.
         Word clouds include all query words; editors may still store the smaller visible set.
@@ -108,6 +110,11 @@ class Dashboard(ApiModel):
         # A dashboard read from Superset may have neither key (or null): both read as empty here, not changed.
         table, shared = label_color_table(labels_by_chart, self.json_metadata.color_scheme_domain or [],
                                          self.json_metadata.label_colors or {}, rule)
+        if repeated := repeated_colors(labels_by_chart, table):
+            charts = "; ".join(f"chart {chart_id}: {count}" for chart_id, count in repeated.items())
+            warnings.warn("Charts with more labels than available colors use the same color for two or more labels. "
+                          f"Colors repeated in {charts}. Use a larger palette or fewer labels to tell them apart.",
+                          LabelColorWarning, stacklevel=2)
         self.json_metadata.map_label_colors = table
         self.json_metadata.shared_label_colors = shared
 

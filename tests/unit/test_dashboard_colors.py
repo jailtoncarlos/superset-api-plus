@@ -7,12 +7,14 @@ extraction script (bin/scripts/extract_color_schemes.py) is checked here on synt
 import importlib.util
 import json
 import re
+import warnings
 from pathlib import Path
 
 import pytest
 
 from supersetapiplus.dashboards import colors
 from supersetapiplus.dashboards.metadata import Metadata
+from supersetapiplus.exceptions import LabelColorWarning
 
 SCRIPT = Path(__file__).parents[2] / "bin" / "scripts" / "extract_color_schemes.py"
 spec = importlib.util.spec_from_file_location("extract_color_schemes", SCRIPT)
@@ -195,14 +197,16 @@ def test_word_cloud_with_more_words_than_colors_repeats_them_evenly():
     words = [f"word {index}" for index in range(100)]
     dashboard = Dashboard()
     dashboard.json_metadata.set_color_scheme("supersetColors")
-    dashboard.set_label_colors_table({1: words, 2: ["word 1", "word 2", "South"]})
+    with pytest.warns(LabelColorWarning, match=r"in chart 1: 20\. "):
+        dashboard.set_label_colors_table({1: words, 2: ["word 1", "word 2", "South"]})
     table = dashboard.json_metadata.map_label_colors
     assert set(table) == {*words, "South"}
     assert set(table.values()) == set(dashboard.json_metadata.color_scheme_domain)
     times = [[table[word] for word in words].count(color) for color in set(table.values())]
     assert max(times) - min(times) <= 1
     assert len({table[label] for label in ("word 1", "word 2", "South")}) == 3  # the other chart fits the scheme
-    dashboard.set_label_colors_table({2: ["South", "word 2", "word 1"], 1: words[::-1]})
+    with pytest.warns(LabelColorWarning):
+        dashboard.set_label_colors_table({2: ["South", "word 2", "word 1"], 1: words[::-1]})
     assert dashboard.json_metadata.map_label_colors == table
 
 
@@ -220,6 +224,44 @@ def test_chart_with_as_many_series_as_colors_gets_distinct_colors():
     palette = categorical_scheme("supersetColors").colors
     table, _ = label_color_table({1: [f"series {index}" for index in range(len(palette))]}, palette, {})
     assert sorted(table.values()) == sorted(palette)
+
+
+def test_warning_says_how_many_colors_repeat_in_each_chart():
+    """25 series on a scheme of 20 colors: five colors are used twice. Charts that fit the scheme are not named."""
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("supersetColors")
+    cities = [f"city {index}" for index in range(25)]
+    with pytest.warns(LabelColorWarning) as caught:
+        dashboard.set_label_colors_table({7: cities, 8: ["other", "city 1"], 9: [*cities[:21], "city 1"]})
+    (warning,) = caught
+    assert "Colors repeated in chart 7: 5; chart 9: " in str(warning.message)
+    assert "chart 8" not in str(warning.message)
+    assert warning.filename == __file__
+
+
+def test_no_warning_when_the_labels_fit_the_scheme():
+    """Twenty labels on twenty colors, plus one label with a color of its own."""
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("supersetColors")
+    dashboard.json_metadata.label_colors = {"fixed": "#123456"}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        dashboard.set_label_colors_table({1: ["fixed", *(f"series {index}" for index in range(20))], 2: ["series 1"]})
+    assert len(set(dashboard.json_metadata.map_label_colors.values())) == 20
+
+
+def test_warning_turned_into_an_error_keeps_the_previous_table():
+    from supersetapiplus import Dashboard
+    dashboard = Dashboard()
+    dashboard.json_metadata.set_color_scheme("custom", colors=["#abc"])
+    dashboard.json_metadata.map_label_colors = {"previous": "#abc"}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", LabelColorWarning)
+        with pytest.raises(LabelColorWarning, match="chart 1: 1"):
+            dashboard.set_label_colors_table({1: ["a", "b"]})
+    assert dashboard.json_metadata.map_label_colors == {"previous": "#abc"}
 
 
 def test_labels_with_an_explicit_color_do_not_count_against_the_scheme():

@@ -115,6 +115,16 @@ def label_color_table(labels_by_chart: Mapping[int, Sequence[str]], palette: Seq
     return result, shared
 
 
+def repeated_colors(labels_by_chart: Mapping[int, Sequence[str]], table: Mapping[str, str]) -> dict[int, int]:
+    """How many colors of `table` two or more labels of the same chart use, for the charts where that happens."""
+    result = {}
+    for chart_id, labels in labels_by_chart.items():
+        uses = Counter(table[label].lower() for label in set(labels) if label in table)
+        if repeated := sum(times > 1 for times in uses.values()):
+            result[chart_id] = repeated
+    return result
+
+
 def _no_color_message(label: str, palette: Sequence[str], available: Sequence[str]) -> str:
     if not palette:
         return f"No color for label {label!r}: call json_metadata.set_color_scheme() first."
