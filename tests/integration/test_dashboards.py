@@ -13,6 +13,7 @@ from supersetapiplus.dashboards.layout.sizing import BarsContent, Layout, TableC
 from supersetapiplus.dashboards.native_filters import FilterType
 from supersetapiplus.datasets import Dataset
 from supersetapiplus.exceptions import (
+    BadRequestError,
     DashboardValidationError,
     NodePositionValidationError,
     NotFound,
@@ -26,6 +27,7 @@ from supersetapiplus.query_string import QueryOperator
 from supersetapiplus.resources.css_templates import CssTemplate
 
 from .conftest import URL, name_filter, new_chart, unique_name
+from .server_version import is_superset_7
 
 
 @pytest.fixture
@@ -78,23 +80,38 @@ def test_attach_charts_associates_every_chart_in_the_layout(client, add_chart, a
 
 
 
+@pytest.mark.parametrize("null_fields", [("id",), ("type",), ("id", "type")])
 def test_saving_a_chart_read_with_a_null_query_context_datasource_repairs_the_dashboard_datasets(
-        client, add_chart, add_dashboard):
+        client, add_chart, add_dashboard, null_fields):
     """Issue #36: a chart whose stored query_context points to datasource id null (charts imported through Superset
     6.0.0rc1) makes the dashboard datasets endpoint fail; saved through the library, the chart is repaired."""
     chart, dashboard = add_chart(), add_dashboard()
     client.charts.add_to_dashboard(chart, dashboard.id)
     context = json.loads(client.get(client.charts.object_url(chart.id)).json()["result"]["query_context"])
-    context["datasource"]["id"] = None
+    expected_context = json.loads(json.dumps(context))
+    expected = client.charts.get_chart_data(chart.id)[0]["data"]
+    for field in null_fields:
+        context["datasource"][field] = None
     client.put(client.charts.object_url(chart.id), json={"query_context": json.dumps(context)})
     datasets_url = client.join_urls(client.dashboards.object_url(dashboard.id), "datasets")
-    with pytest.raises(UnprocessableEntityError):
-        client.get(datasets_url)
+    if is_superset_7(client):
+        assert [item["id"] for item in client.get(datasets_url).json()["result"]] == [chart.datasource_id]
+        url = client.join_urls(client.charts.object_url(chart.id), "data/")
+        with pytest.raises(BadRequestError, match="Field may not be null") as failure:
+            client.get(url)
+        assert failure.value.response.status_code == 400
+    else:
+        with pytest.raises(UnprocessableEntityError):
+            client.get(datasets_url)
 
     with pytest.warns(NullQueryContextDatasourceWarning):
         stored = client.charts.get(chart.id)
+    assert stored.query_context.datasource.id == chart.datasource_id
+    assert stored.query_context.datasource.type == chart.datasource_type
     stored.save()
-
+    assert client.charts.get_chart_data(chart.id)[0]["data"] == expected
+    saved = client.get(client.charts.object_url(chart.id)).json()["result"]
+    assert json.loads(saved["query_context"]) == expected_context
     assert [item["id"] for item in client.get(datasets_url).json()["result"]] == [chart.datasource_id]
 
 def test_add_chart_requires_a_saved_dashboard_before_creating_anything(client, dataset):

@@ -185,8 +185,8 @@ class Chart(ApiModel):
     def _repair_query_context_datasource(self) -> None:
         """Chart read from Superset: a null query_context datasource id or type gets datasource_id/datasource_type.
 
-        Superset cannot process the null (int(None) in common/query_context_factory.py, so GET
-        /dashboard/{id}/datasets answers 422): the one exception to writing back what was read. A non-null id that
+        Superset 6.1 dashboard datasets reject the null; 7.0 datasets can resolve it from the chart,
+        but the chart data endpoint still rejects it with 400. This is the one repair on read. A non-null id that
         differs from datasource_id is kept as read.
         """
         datasource = self.query_context.datasource if self.query_context is not None else None
