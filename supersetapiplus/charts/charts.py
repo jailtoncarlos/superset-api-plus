@@ -71,11 +71,14 @@ class Chart(ApiModel):
         "cache_timeout", "certification_details", "certified_by", "dashboards", "datasource_id",
         "datasource_name", "datasource_type", "description", "editors", "external_url", "is_managed_externally",
         "params", "query_context", "query_context_generation", "slice_name", "viewers", "viz_type",
+        "uuid",
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "cache_timeout", "certification_details", "certified_by", "dashboards", "datasource_id",
-        "datasource_type", "description", "editors", "external_url", "is_managed_externally", "params",
+        "datasource_type", "description", "editors", "external_url", "params",
         "query_context", "query_context_generation", "slice_name", "tags", "viewers", "viz_type",
+        "uuid",
+        "normalization_changes",
     )
     # Superset 7.0: editors and viewers are subjects, read as objects and sent as ids; owners (users) is a deprecated
     # alias of editors.
@@ -93,6 +96,7 @@ class Chart(ApiModel):
     slice_name: str
     id: int | None = None
     description: str | None = None
+    normalization_changes: list[dict[str, Any]] | None = None
     viz_type: ChartType | None = None
 
     certification_details: str | None = None
@@ -115,8 +119,8 @@ class Chart(ApiModel):
     dashboards: SerializableNotToJson[list[Dashboard]] = Field(default_factory=list)
     # Subjects who may edit the chart (Superset 7.0), as read or their ids; absent on create unless set (Superset
     # then makes the current user an editor). owners: deprecated, users turned into editors when sent.
-    # Read-only (Superset 7.0 restores and purges archived objects by uuid; sending it is #69).
-    uuid: SerializableNotToJson[str | None] = None
+    # UUID is accepted on create/update in Superset 7.0 and returned by POST.
+    uuid: str | None = None
     editors: SerializableOptional[list[Any]] = None
     # Subjects who may view the chart (Superset 7.0, with the ENABLE_VIEWERS feature flag).
     viewers: SerializableOptional[list[Any]] = None
@@ -181,8 +185,8 @@ class Chart(ApiModel):
     def _repair_query_context_datasource(self) -> None:
         """Chart read from Superset: a null query_context datasource id or type gets datasource_id/datasource_type.
 
-        Superset cannot process the null (int(None) in common/query_context_factory.py, so GET
-        /dashboard/{id}/datasets answers 422): the one exception to writing back what was read. A non-null id that
+        Superset 6.1 dashboard datasets reject the null; 7.0 datasets can resolve it from the chart,
+        but the chart data endpoint still rejects it with 400. This is the one repair on read. A non-null id that
         differs from datasource_id is kept as read.
         """
         datasource = self.query_context.datasource if self.query_context is not None else None
@@ -539,7 +543,8 @@ class Charts(SoftDeleteRepository):
             columns=tuple(c["column_name"] for c in dataset.get("columns") or [] if c.get("is_dttm")),
             main=dataset.get("main_dttm_col")))
 
-    def get_chart_data(self, slice_id: int, dashboard_id: int | None = None) -> list[dict[str, Any]]:
+    def get_chart_data(self, slice_id: int, dashboard_id: int | None = None, *,
+                       dashboard: int | Dashboard | None = None) -> list[dict[str, Any]]:
         """
         Chart data computed by Superset from the saved query_context (GET /chart/{pk}/data/).
 
@@ -548,11 +553,17 @@ class Charts(SoftDeleteRepository):
 
         Args:
             slice_id: chart id.
-            dashboard_id: if given, checks that the chart belongs to this dashboard.
+            dashboard_id: legacy membership check; does not apply native-filter defaults.
+            dashboard: saved Dashboard or id whose scoped static defaults the server applies (7.0).
 
         Returns:
             list[dict]: one item per query of the query_context (`data`, `colnames`, `rowcount`...).
         """
+        context_id = dashboard.id if isinstance(dashboard, Dashboard) else dashboard
+        if dashboard is not None and (type(context_id) is not int or context_id <= 0):
+            raise ValidationError("Dashboard context must have a positive integer id.")
+        if dashboard_id is not None and context_id is not None and dashboard_id != context_id:
+            raise ValidationError("dashboard and dashboard_id must refer to the same dashboard.")
         chart = self.client.get(self.client.join_urls(self.base_url, slice_id)).json()["result"]
         if dashboard_id is not None and dashboard_id not in [int(d["id"]) for d in chart.get("dashboards") or []]:
             raise NotFound(f'Chart {slice_id} does not belong to dashboard {dashboard_id}.')
@@ -561,7 +572,10 @@ class Charts(SoftDeleteRepository):
                 f"Chart {slice_id} is a {chart['viz_type']} (legacy API): its /chart/{{id}}/data result is not what "
                 "the chart shows."), stacklevel=2)
         url = self.client.join_urls(self.base_url, slice_id, "data/")
-        results: list[dict[str, Any]] = self.client.get(url, params={"format": "json", "type": "full"}).json()["result"]
+        params: dict[str, Any] = {"format": "json", "type": "full"}
+        if context_id is not None:
+            params["filters_dashboard_id"] = context_id
+        results: list[dict[str, Any]] = self.client.get(url, params=params).json()["result"]
         return results
 
     def dashboard_ids(self, chart_id: int) -> list[int]:

@@ -34,6 +34,8 @@ import re
 from collections.abc import Callable
 from typing import Any, TypeGuard
 
+from supersetapiplus.charts.pivot_grouping import client_aggregatable, grouping_levels
+
 UNSET = type("Unset", (), {"__repr__": lambda self: "UNSET", "__bool__": lambda self: False})()
 
 DTTM_ALIAS = "__timestamp"
@@ -699,7 +701,10 @@ def build_pivot_table_v2(form_data: dict[str, Any]) -> dict[str, Any]:
             orderby = [[limit_metric, not base.get("order_desc")]]
         elif isinstance(metrics, list) and metrics and metrics[0]:
             orderby = [[metrics[0], not base.get("order_desc")]]
-        return [{**base, "orderby": orderby, "columns": columns}]
+        levels = grouping_levels(form_data)
+        grouping = [[*dict.fromkeys(column_label(c) for c in level)] for level in levels]
+        extra = {} if metrics and all(client_aggregatable(metric) for metric in metrics) else {"grouping_sets": grouping}
+        return [{**base, "orderby": orderby, "columns": columns, **extra}]
 
     return build_query_context(form_data, build)
 

@@ -72,6 +72,19 @@ CREATED_CHARTS = {
         "markerEnabled": True, "markerSize": 6, "annotation_layers": [FORMULA_LAYER],
     },
 }
+# Non-additive pivot rollups introduced in 7.0; public synthetic chart on cleaned_sales_data.
+CREATED_CHARTS_7 = {
+    "pivot_table_v2_non_additive": {
+        "viz_type": "pivot_table_v2", "groupbyRows": ["country", "product_line"],
+        "groupbyColumns": ["status"], "metrics": [{"expressionType": "SIMPLE", "aggregate": "AVG",
+            "column": {"column_name": "sales", "type_generic": 0}, "label": "Average sales"}],
+        "adhoc_filters": NO_TIME_FILTER, "rowTotals": True, "colTotals": True, "rowSubTotals": True,
+        "colSubTotals": True, "showValuesAs": "actual", "transposePivot": False,
+        "metricsLayout": "COLUMNS", "combineMetric": False, "row_limit": 10000,
+    },
+}
+
+
 TIMEOUT_MS = 60_000
 
 
@@ -182,7 +195,7 @@ def main(version: str) -> None:
                 continue
             write_json(target_dir / f"{viz_type}.json", normalize(capture(page, f"{url}/explore/?slice_id={pk}", pk)))
             captured[viz_type] = entry["slice_name"]
-        for name, params in CREATED_CHARTS.items():
+        for name, params in {**CREATED_CHARTS, **(CREATED_CHARTS_7 if version.startswith("7.") else {})}.items():
             write_json(target_dir / f"{name}.json", normalize(capture_created(client, page, url, name, params)))
             captured[name] = f"created and opened in Explore (params in CREATED_CHARTS, dataset {LEGACY_DATASET})"
         for viz_type, params in LEGACY_CHARTS.items():

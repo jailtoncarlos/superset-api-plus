@@ -91,10 +91,11 @@ this file and commit messages. The repository is public (GitHub/PyPI).
   `metrics` in a query, `params` keys present in `query_context.form_data`): what Superset stored is
   written back as read. Diverging values between `params` and `form_data` are still rejected.
   The one value repaired on read is a null `query_context.datasource` id or type, which Superset cannot process
-  (422 on the dashboard datasets): it gets the chart's `datasource_id`/`datasource_type`, with a
+  (6.1 dashboard datasets fail; 7.0 chart data still fails with 400): it gets the chart's `datasource_id`/`datasource_type`, with a
   `NullQueryContextDatasourceWarning`.
-- **Authentication**: instances where the `Public` role has permissions ignore JWT on public endpoints
-  (FAB 5). Use `client.enable_session_mode()` (login form cookie + `X-CSRFToken`/`Referer`); on an instance with
+- **Authentication**: Superset 7.0 hydrates the JWT user before public endpoint permission checks; JWT is
+  the default even when Public has permissions. Superset 6.1 needs session mode for permissive Public roles.
+  Optional `client.enable_session_mode()` uses a login form cookie + `X-CSRFToken`/`Referer`; on an instance with
   OAuth login, through a database login route for service accounts (`enable_session_mode(login_path=...)`, README
   "Instances with OAuth login"; the test stack has one, and runs in OAuth mode with `SUPERSET_TEST_AUTH_TYPE=oauth`). In JWT mode
   a rejected token renews it once with the refresh token: a 401, or the 422 `{"msg": ...}` that

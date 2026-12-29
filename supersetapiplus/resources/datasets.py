@@ -22,13 +22,15 @@ class Dataset(SchemaFieldMixin):
     # Fields accepted by the API (OpenAPI 7.0.0rc3: DatasetRestApi.post / DatasetRestApi.put).
     POST_FIELDS: ClassVar[tuple[str, ...]] = (
         "always_filter_main_dttm", "catalog", "database", "editors", "external_url", "is_managed_externally",
-        "normalize_columns", "schema", "sql", "table_name",
+        "normalize_columns", "schema", "sql", "table_name", "currency_code_column", "template_params",
+        "uuid",
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "always_filter_main_dttm", "cache_timeout", "catalog", "columns", "database_id", "default_endpoint",
         "description", "external_url", "extra", "fetch_values_predicate", "filter_select_enabled", "folders",
-        "is_managed_externally", "is_sqllab_view", "main_dttm_col", "metrics", "normalize_columns", "offset",
-        "editors", "schema", "sql", "table_name", "template_params",
+        "is_sqllab_view", "main_dttm_col", "metrics", "normalize_columns", "offset",
+        "editors", "schema", "sql", "table_name", "template_params", "currency_code_column",
+        "uuid",
     )
 
     ID_REFERENCE_FIELDS: ClassVar[tuple[str, ...]] = ("editors",)
@@ -55,11 +57,12 @@ class Dataset(SchemaFieldMixin):
     sql: str = ""
     # Saved metrics: dicts as Superset returns them (see add_metric); sent with METRIC_FIELDS only.
     metrics: SerializableOptional[list[dict[str, Any]]] = None
+    currency_code_column: str | None = None
     main_dttm_col: SerializableOptional[str] = None
     # Subjects who may edit the dataset (Superset 7.0), as read or their ids. owners: deprecated, users turned into
     # editors when sent.
-    # Read-only (Superset 7.0 restores and purges archived objects by uuid; sending it is #69).
-    uuid: SerializableNotToJson[str | None] = None
+    # UUID is accepted on create/update in Superset 7.0 and returned by POST.
+    uuid: str | None = None
     editors: SerializableOptional[list[Any]] = None
     owners: SerializableNotToJson[list[Any] | None] = None
     catalog: SerializableOptional[str] = None
@@ -206,8 +209,11 @@ class Datasets(SoftDeleteRepository):
 
         `database` is a Database or its id; `options` are the other fields of GetOrCreateDatasetSchema
         (``template_params``, ``normalize_columns``, ``always_filter_main_dttm``). A table missing from the
-        database raises UnprocessableEntityError. So does, on Superset 7.0, a table whose dataset was deleted and is
-        archived (the "hidden twin"): Superset does not create a second one, and its message gives the archived
+        database raises UnprocessableEntityError. On 7.0, schema-qualified lookups use the literal catalog;
+        creation may fill the default catalog, so reuse the returned dataset.catalog for repeat lookups.
+        Omitting it again can raise an already-exists error (a server lookup/create mismatch).
+        An archived dataset (the "hidden twin") also raises that error on Superset 7.0: Superset does not
+        create a second one, and its message gives the archived
         dataset's uuid; ``restore`` it, or ``purge`` it before creating a new one.
         """
         body = {"table_name": table_name, "database_id": database.id if isinstance(database, Database) else database,

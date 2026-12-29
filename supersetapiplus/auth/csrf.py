@@ -33,7 +33,7 @@ class CSRFSupportMixin:
     """
     Mixin that provides CSRF support to Superset clients that interact with non-API routes.
 
-    Should only be used for calls such as /superset/explore/ that require CSRF protection.
+    Should only be used for calls such as POST /api/v1/chart/data that require CSRF protection.
     """
 
     @property

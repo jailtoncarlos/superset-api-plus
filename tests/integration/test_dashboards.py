@@ -10,10 +10,10 @@ from supersetapiplus.core.datasource import DataSource
 from supersetapiplus.core.types import SubjectType
 from supersetapiplus.dashboards.dashboards import Dashboard
 from supersetapiplus.dashboards.layout.sizing import BarsContent, Layout, TableContent, calibrated_profile, estimate_table
-from supersetapiplus.datasets import Dataset
-from supersetapiplus.resources.css_templates import CssTemplate
 from supersetapiplus.dashboards.native_filters import FilterType
+from supersetapiplus.datasets import Dataset
 from supersetapiplus.exceptions import (
+    BadRequestError,
     DashboardValidationError,
     NodePositionValidationError,
     NotFound,
@@ -24,8 +24,10 @@ from supersetapiplus.exceptions import (
     UnprocessableEntityError,
 )
 from supersetapiplus.query_string import QueryOperator
+from supersetapiplus.resources.css_templates import CssTemplate
 
 from .conftest import URL, name_filter, new_chart, unique_name
+from .server_version import is_superset_7
 
 
 @pytest.fixture
@@ -78,23 +80,38 @@ def test_attach_charts_associates_every_chart_in_the_layout(client, add_chart, a
 
 
 
+@pytest.mark.parametrize("null_fields", [("id",), ("type",), ("id", "type")])
 def test_saving_a_chart_read_with_a_null_query_context_datasource_repairs_the_dashboard_datasets(
-        client, add_chart, add_dashboard):
+        client, add_chart, add_dashboard, null_fields):
     """Issue #36: a chart whose stored query_context points to datasource id null (charts imported through Superset
     6.0.0rc1) makes the dashboard datasets endpoint fail; saved through the library, the chart is repaired."""
     chart, dashboard = add_chart(), add_dashboard()
     client.charts.add_to_dashboard(chart, dashboard.id)
     context = json.loads(client.get(client.charts.object_url(chart.id)).json()["result"]["query_context"])
-    context["datasource"]["id"] = None
+    expected_context = json.loads(json.dumps(context))
+    expected = client.charts.get_chart_data(chart.id)[0]["data"]
+    for field in null_fields:
+        context["datasource"][field] = None
     client.put(client.charts.object_url(chart.id), json={"query_context": json.dumps(context)})
     datasets_url = client.join_urls(client.dashboards.object_url(dashboard.id), "datasets")
-    with pytest.raises(UnprocessableEntityError):
-        client.get(datasets_url)
+    if is_superset_7(client):
+        assert [item["id"] for item in client.get(datasets_url).json()["result"]] == [chart.datasource_id]
+        url = client.join_urls(client.charts.object_url(chart.id), "data/")
+        with pytest.raises(BadRequestError, match="Field may not be null") as failure:
+            client.get(url)
+        assert failure.value.response.status_code == 400
+    else:
+        with pytest.raises(UnprocessableEntityError):
+            client.get(datasets_url)
 
     with pytest.warns(NullQueryContextDatasourceWarning):
         stored = client.charts.get(chart.id)
+    assert stored.query_context.datasource.id == chart.datasource_id
+    assert stored.query_context.datasource.type == chart.datasource_type
     stored.save()
-
+    assert client.charts.get_chart_data(chart.id)[0]["data"] == expected
+    saved = client.get(client.charts.object_url(chart.id)).json()["result"]
+    assert json.loads(saved["query_context"]) == expected_context
     assert [item["id"] for item in client.get(datasets_url).json()["result"]] == [chart.datasource_id]
 
 def test_add_chart_requires_a_saved_dashboard_before_creating_anything(client, dataset):
@@ -271,6 +288,7 @@ def test_time_filter_without_dataset_and_chart_scoped_filter_are_stored(client, 
     meta.add_native_filter("Campus", dataset, "campus", charts=[first])
     dashboard.save()
 
+    client.dashboards.attach_charts(dashboard)
     period, campus = client.dashboards.get(dashboard.id).json_metadata.native_filter_configuration
     assert period["targets"] == [{}] and period["filterType"] == "filter_time"
     assert campus["scope"] == {"rootPath": ["ROOT_ID"], "excluded": [second.id]}
@@ -431,7 +449,7 @@ def test_browser_check_reports_what_the_dashboard_shows(client, dataset, add_das
     by_title = {}
     for item in report.components:
         by_title.setdefault(item.title, []).append(item)
-    assert all(item.shown and item.problems == () for item in by_title["Sized table"] + by_title[f"markdown {note.id}"])
+    assert all(item.shown and item.problems == () for item in by_title["Sized table"] + by_title[f"markdown {note.id}"]), report.summary()
     assert all("empty below the content" in " ".join(item.problems) for item in by_title["Tall table"])
     assert all(item.problems == ("the content scrolls",) for item in by_title[f"markdown {long.id}"])
     tolerated = client.dashboard_sizing.check_in_browser(dashboard.id, scrolls={long.id})
@@ -476,3 +494,32 @@ def test_browser_check_tells_apart_a_chart_placed_in_a_closed_and_an_open_tab(cl
             assert not item.shown
         elif item.component_id == shown.id:
             assert item.shown and item.scrolls is False
+
+
+def test_dashboard_context_applies_static_defaults_and_reports_scoped_filters(client, dataset, add_chart, add_dashboard):
+    first, second, dashboard = add_chart(), add_chart(), add_dashboard()
+    row = dashboard.reset_layout().add_row()
+    for chart in (first, second):
+        dashboard.position_json.add_chart(chart, parent=row, width=6)
+    selected = dashboard.json_metadata.add_native_filter("Selected campus", dataset, "campus",
+                                                          charts=[first], default_value=["North"])
+    unset = dashboard.json_metadata.add_native_filter("No default", dataset, "campus", charts=[first])
+    dashboard.save()
+    client.dashboards.attach_charts(dashboard)
+    read = client.dashboards.get(dashboard.id)
+    filters = {item["id"]: item for item in read.json_metadata.native_filter_configuration}
+    assert filters[selected.id]["chartsInScope"] == [first.id]
+    assert filters[unset.id]["chartsInScope"] == [first.id]
+    url = client.join_urls(client.charts.base_url, first.id, "data/")
+    response = client.get(url, params={"filters_dashboard_id": dashboard.id, "format": "json", "type": "full"}).json()
+    statuses = {item["id"]: item["status"] for item in response["dashboard_filters"]["filters"]}
+    assert statuses == {selected.id: "applied", unset.id: "not_applied"}
+    for context in (dashboard, dashboard.id):
+        actual = client.charts.get_chart_data(first.id, dashboard=context)
+        assert [item["data"] for item in actual] == [item["data"] for item in response["result"]]
+        assert {row["campus"] for row in actual[0]["data"]} == {"North"}
+    unfiltered = client.charts.get_chart_data(first.id)
+    assert {row["campus"] for row in unfiltered[0]["data"]} == {"North", "South"}
+    outside = client.get(client.join_urls(client.charts.base_url, second.id, "data/"),
+                         params={"filters_dashboard_id": dashboard.id}).json()
+    assert outside["dashboard_filters"]["filters"] == []

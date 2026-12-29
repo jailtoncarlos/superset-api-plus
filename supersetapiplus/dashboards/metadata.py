@@ -22,6 +22,14 @@ class FilterBarOrientation(StringEnum):
     HORIZONTAL = "HORIZONTAL"
 
 
+
+class DashboardAsyncMode(StringEnum):
+    """DashboardJSONMetadataSchema.async_mode backend choices (Superset 7.0)."""
+    DEFAULT = "default"
+    FORCE_ON = "force_on"
+    FORCE_OFF = "force_off"
+
+
 class CrossFilters(ApiModel):
     scope: str = 'global'
     chartsInScope: list[int] = Field(default_factory=list)
@@ -52,11 +60,13 @@ class Metadata(ApiModel):
     # List of labels in 6.x (SharedLabelsColorsField discards dicts).
     shared_label_colors: list[str] = Field(default_factory=list)
     color_scheme_domain: list[str] = Field(default_factory=list)
+    expand_all_slices: bool = False
+    async_mode: SerializableOptional[DashboardAsyncMode] = None
     expanded_slices: dict[str, Any] = Field(default_factory=dict)
     label_colors: dict[str, str] = Field(default_factory=dict)
     timed_refresh_immune_slices: list[int] = Field(default_factory=list)
     cross_filters_enabled: bool = False
-    filter_scopes: SerializableOptional[dict[str, Any]] = Field(default_factory=dict)
+    filter_scopes: SerializableOptional[dict[str, Any]] = None
     chart_configuration: dict[str, ChartConfiguration] = Field(default_factory=dict)
     global_chart_configuration: GlobalChartConfiguration = Field(default_factory=GlobalChartConfiguration)
     default_filters: SerializableOptional[dict[str, Any]] = None
@@ -66,7 +76,7 @@ class Metadata(ApiModel):
 
     # Other keys of DashboardJSONMetadataSchema (6.1.0); absent unless read or set.
     color_namespace: SerializableOptional[str] = None
-    map_label_colors: SerializableOptional[dict[str, str]] = None
+    map_label_colors: SerializableOptional[dict[str, str]] = Field(default_factory=dict)
     positions: SerializableOptional[dict[str, Any]] = None
     filter_bar_orientation: SerializableOptional[FilterBarOrientation] = None
     show_chart_timestamps: SerializableOptional[bool] = None
@@ -149,6 +159,9 @@ class Metadata(ApiModel):
             if item.get("id") in self._library_filter_ids:
                 if item["id"] in self._filter_charts:  # excluded depends on the charts of the layout
                     item["scope"] = native_filters.chart_scope(self._filter_charts[item["id"]], layout.chart_ids())
+                if item.get("type") == "DIVIDER":
+                    item["chartsInScope"], item["tabsInScope"] = [], []
+                    continue
                 scope = item.get("scope") or native_filters.root_scope()
                 item["chartsInScope"], item["tabsInScope"] = layout.charts_and_tabs_in_scope(
                     scope.get("rootPath", []), scope.get("excluded", []))

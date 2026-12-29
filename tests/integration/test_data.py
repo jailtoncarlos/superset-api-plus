@@ -127,9 +127,11 @@ def test_refresh_duplicate_and_get_or_create(client, database, cleanup):
     cleanup.dataset(copy.id)
     assert copy.id != stored.id and copy.sql == stored.sql
 
+    # Creation normalizes catalog; use the returned full identity for subsequent literal lookups.
     table = client.datasets.get_or_create("pg_stat_activity", database, schema="pg_catalog")
     cleanup.dataset(table.id)
-    assert client.datasets.get_or_create("pg_stat_activity", database.id, schema="pg_catalog").id == table.id
+    again = client.datasets.get_or_create("pg_stat_activity", database.id, schema="pg_catalog", catalog=table.catalog)
+    assert again.id == table.id
     with pytest.raises(UnprocessableEntityError):
         client.datasets.get_or_create(unique_name("missing"), database, schema="public")
 

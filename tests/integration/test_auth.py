@@ -208,3 +208,43 @@ def test_the_server_version_is_read_once_and_another_major_version_is_reported()
         assert reported == []
     else:
         assert len(reported) == 1 and version in str(reported[0].message)
+
+
+@only_test_stack
+def test_jwt_reads_and_writes_as_its_user_when_public_has_dashboard_permissions(client, monkeypatch):
+    """7.0 request_loader hydrates Bearer identity before FAB checks public endpoint permissions."""
+    from .conftest import name_filter
+
+    public = client.roles.find_one(name_filter("name", "Public"))
+    original = [permission.id for permission in public.permissions()]
+    read_permission = client.permissions.find_by_display_names(["can read on Dashboard"])
+    dashboard = None
+    bearer = new_client(session_mode=False)
+    prepare = bearer.session.prepare_request
+
+    def without_cookies(request):
+        prepared = prepare(request)
+        if prepared.method == "GET":
+            prepared.headers.pop("Cookie", None)
+        return prepared
+
+    monkeypatch.setattr(bearer.session, "prepare_request", without_cookies)
+    try:
+        public.set_permissions(sorted(set(original) | {permission.id for permission in read_permission}))
+        identity = bearer.get(bearer.join_urls(bearer.base_url, "me/")).json()["result"]["id"]
+        dashboard = Dashboard(dashboard_title=unique_name("jwt-public"), published=False)
+        bearer.dashboards.add(dashboard)
+        read = bearer.dashboards.get(dashboard.id)
+        subject = client.subjects.for_user(identity)
+        assert subject.id in [item["id"] if isinstance(item, dict) else item.id for item in read.editors]
+        read.dashboard_title += "-updated"
+        read.save()
+        assert bearer.dashboards.get(dashboard.id).dashboard_title == read.dashboard_title
+        assert "Authorization" in bearer.session.headers
+
+    finally:
+        try:
+            if dashboard is not None and dashboard.id is not None:
+                client.dashboards.delete(dashboard.id)
+        finally:
+            public.set_permissions(original)

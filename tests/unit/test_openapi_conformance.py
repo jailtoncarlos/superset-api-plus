@@ -25,11 +25,11 @@ import requests_mock as rm
 
 from supersetapiplus.charts.table import TableChart
 from supersetapiplus.client import SupersetClient
+from supersetapiplus.core.types import RowLevelSecurityFilterType
 from supersetapiplus.dashboards.dashboards import Dashboard
 from supersetapiplus.databases import Database
 from supersetapiplus.datasets import Dataset
 from supersetapiplus.resources.css_templates import CssTemplate
-from supersetapiplus.core.types import RowLevelSecurityFilterType
 from supersetapiplus.resources.row_level_security import RowLevelSecurityRule
 from supersetapiplus.resources.security import Permission, Role
 from supersetapiplus.resources.themes import Theme
@@ -65,16 +65,19 @@ PARAMS = {"datasource": "1__table", "viz_type": "table", "query_mode": "aggregat
 RESOURCES = {
     "chart": ("ChartRestApi",
               lambda: TableChart.from_json({"slice_name": "New", "viz_type": "table", "params": json.dumps(PARAMS),
-                                            "query_context": None, "datasource_id": 1, "datasource_type": "table"}),
+                                            "query_context": None, "datasource_id": 1, "datasource_type": "table",
+                                            "uuid": "00000000-0000-4000-8000-000000000001"}),
               {"id": 9, "slice_name": "G", "viz_type": "table", "params": json.dumps(PARAMS), "query_context": None,
                "description": None, "cache_timeout": None, "dashboards": [], "url": "/explore/?slice_id=9",
                "thumbnail_url": "/t", "changed_on_delta_humanized": "1 day ago",
                "editors": [{"id": 1, "label": "Ann", "type": 1}], "viewers": [],
-               "tags": []}),
+               "tags": [], "uuid": "00000000-0000-4000-8000-000000000002"}),
     "dashboard": ("DashboardRestApi",
-                  lambda: Dashboard(dashboard_title="Panel", published=True, slug="panel"),
+                  lambda: Dashboard(dashboard_title="Panel", published=True, slug="panel", description="Synthetic panel"),
                   {"id": 9, "dashboard_title": "Panel", "published": True, "slug": "panel", "css": "",
-                   "json_metadata": json.dumps({"color_scheme": "supersetColors"}),
+                   "description": "Synthetic panel", "uuid": "00000000-0000-4000-8000-000000000003",
+                   "json_metadata": json.dumps({"color_scheme": "supersetColors", "expand_all_slices": False,
+                                                "map_label_colors": {}, "async_mode": "default"}),
                    "position_json": json.dumps({
                        "DASHBOARD_VERSION_KEY": "v2",
                        "ROOT_ID": {"id": "ROOT_ID", "type": "ROOT", "children": ["GRID_ID"], "parents": []},
@@ -83,10 +86,13 @@ RESOURCES = {
                    "changed_by_name": "x", "charts": ["G"],
                    "theme": {"id": 4, "theme_name": "Panel theme", "json_data": "{}"}}),
     "dataset": ("DatasetRestApi",
-                lambda: Dataset(table_name="vw_answers", schema="analytics", database_id=1, sql="select 1"),
+                lambda: Dataset(table_name="vw_answers", schema="analytics", database_id=1, sql="select 1",
+                                currency_code_column="currency", template_params="{}"),
                 {"id": 9, "table_name": "vw_answers", "schema": "analytics", "sql": "select 1", "kind": "virtual",
                  "description": None, "datasource_type": "table", "database": {"id": 1, "database_name": "dw"},
-                 "columns": [{"column_name": "campus"}], "metrics": [], "editors": []}),
+                 "columns": [{"column_name": "campus"}], "metrics": [], "editors": [],
+                 "currency_code_column": "currency", "template_params": "{}",
+                 "uuid": "00000000-0000-4000-8000-000000000004"}),
     "database": ("DatabaseRestApi",
                  lambda: Database(database_name="dw", sqlalchemy_uri="postgresql://u:p@h/db"),
                  {"id": 9, "database_name": "dw", "sqlalchemy_uri": "postgresql://u:XXXXXXXXXX@h/db",
@@ -233,15 +239,8 @@ def test_sql_execution_uses_a_spec_route():
     assert spec_paths_for(client._sql_endpoint)
 
 
-# Fields Superset 7.0 added to the write schemas and the library does not model yet: T-16 (#69, additive 7.0
-# fields) models them and empties this list. Listed so the conformance runs on the 7.0 spec in the meantime.
-NOT_MODELED_7_0 = {
-    ("ChartRestApi", "post"): {"uuid"}, ("ChartRestApi", "put"): {"normalization_changes", "uuid"},
-    ("DashboardRestApi", "post"): {"description", "uuid"},
-    ("DashboardRestApi", "put"): {"description", "uuid"},
-    ("DatasetRestApi", "post"): {"currency_code_column", "template_params", "uuid"},
-    ("DatasetRestApi", "put"): {"currency_code_column", "uuid"},
-}
+# All pinned 7.0 write fields are now modeled (#69); no additive-field exemptions remain.
+NOT_MODELED_7_0: dict[tuple[str, str], set[str]] = {}
 
 
 @pytest.mark.parametrize("resource", RESOURCES)
@@ -250,7 +249,10 @@ def test_fields_declared_in_models_are_the_spec_fields(resource):
     model = type(new())
 
     for verb, fields in (("post", model.POST_FIELDS), ("put", model.PUT_FIELDS)):
-        assert set(fields) | NOT_MODELED_7_0.get((api, verb), set()) == set(schema(f"{api}.{verb}")["properties"])
+        # 7.0 accepts this compatibility field but DiscardIsManagedExternallyMixin drops it.
+        discarded = {"is_managed_externally"} if verb == "put" and api in {
+            "ChartRestApi", "DashboardRestApi", "DatasetRestApi"} else set()
+        assert set(fields) | discarded == set(schema(f"{api}.{verb}")["properties"])
 
 
 def test_role_permissions_replacement_follows_the_schema(client, mock):

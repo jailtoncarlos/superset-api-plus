@@ -22,8 +22,8 @@ Target of this branch (`superset-7`): **Superset 7.0**, migration in progress, r
 - **Dashboards**: layout builder (tabs, rows, markdown, charts) that writes `position_json` as the editor
   does, native filters with dependencies and chart scopes, chart association, and chart heights sized from the
   content (rows, bars, markdown text) with measures calibrated in a browser.
-- **Both authentication modes**: JWT, and the login-form session (cookie + CSRF) needed by instances whose
-  `Public` role has permissions, also on instances with OAuth login (through a service login route).
+- **Both authentication modes**: JWT by default, including public endpoints on Superset 7.0, and the optional
+  login-form session (cookie + CSRF), also with OAuth through a service login route.
 - **Conformance checked in CI and pre-commit** against the OpenAPI specification and the Superset source
   (enums, controlPanel choices, UI defaults), and integration tests against a real Superset.
 
@@ -51,7 +51,7 @@ Target of this branch (`superset-7`): **Superset 7.0**, migration in progress, r
 | `bubble_v2` | `charts.bubble_v2.BubbleChart` | metrics fill `x`, `y`, `size`; dimensions fill `entity`, `series` |
 | `histogram_v2` | `charts.histogram_v2.HistogramChart` | `set_column()`; no metric; optional dimensions |
 | `box_plot` | `charts.box_plot.BoxPlotChart` | `add_distribute_across()` |
-| `cal_heatmap` | `charts.cal_heatmap.CalHeatmapChart` | legacy plugin; set `granularity_sqla`; `get_chart_data()` is not the calendar (see below) |
+| `cal_heatmap` | `charts.cal_heatmap.CalHeatmapChart` | API v1; set `granularity_sqla`; chart data returns the calendar series |
 
 Other viz types are listed as read-only `UnsupportedObject` items, and `get()` on them raises
 `UnsupportedTypeError`.
@@ -74,7 +74,7 @@ pip install superset-api-plus
 from supersetapiplus import SupersetClient
 
 client = SupersetClient("https://superset.example.org", "username", "password")  # JWT (Bearer token)
-client.enable_session_mode()  # cookie + X-CSRFToken: required when the Public role has permissions
+# Optional cookie authentication: client.enable_session_mode()
 ```
 
 A long-lived client renews what Superset rejects before processing a request, once per request, and sends
@@ -93,9 +93,9 @@ OAuth (`AUTH_TYPE = AUTH_OAUTH`), `/login/` lists the providers and refuses the 
 `enable_session_mode()` raises `SessionLoginError` saying so; a refused password raises it too. Two ways for an
 automation with a local user (created with a password, e.g. `superset fab create-admin`):
 
-- **JWT** (no session mode) works as long as the `Public` role holds no permissions. When it does, Flask-AppBuilder
-  skips the token on every endpoint `Public` can reach: reads see what `Public` sees and writes run as an anonymous
-  user (a dashboard POST fails with 500).
+- **JWT** is the default on Superset 7.0: request_loader hydrates the Bearer user before public endpoint
+  checks, so reads and writes retain that identity even when Public has permissions. Superset 6.1 deployments
+  with a permissive Public role require the session-mode workaround.
 - **A database login route for service accounts**, next to the OAuth login, in the instance's `superset_config.py`;
   the client logs in through it:
 
@@ -243,6 +243,8 @@ table.add_simple_dimension("region")
 client.charts.add(table)
 
 rows = client.charts.get_chart_data(pie.id)[0]["data"]
+# On 7.0, apply scoped static native-filter defaults of a saved dashboard:
+# rows = client.charts.get_chart_data(pie.id, dashboard=dashboard)[0]["data"]
 ```
 
 Chart types with their own keys (see the table of supported types):
@@ -481,10 +483,11 @@ dashboard.save()
 ```
 
 The measures (chart frame, table rows, bar band, markdown styles) come from a profile calibrated in Chromium for
-Superset 6.1.0 with the default theme on 1366 and 1920 px screens (`bin/scripts/calibrate_sizing.py`). Measured
+Superset 7.0.0 (the rc3 stack reports this normalized version), with the default theme on 1366 and 1920 px
+screens (`bin/scripts/calibrate_sizing.py`). The 6.1 profile remains available explicitly. Measured
 there: a table's label column left to Superset widens on the larger screen (`table.unfixed_label_chars_by_viewport`),
 chart titles are not clamped (`frame.title_max_lines` is None: a long title wraps in as many lines as it needs) and
-a horizontal bar takes 0.669 of its category band (`bars.bar_share`). Bar bounds can be given as the visible bar
+a horizontal bar takes 0.664 of its category band (`bars.bar_share`). Bar bounds can be given as the visible bar
 thickness, converted with that ratio:
 
 ```python
@@ -498,7 +501,7 @@ outside the package, then loaded and set on the layout (`layout.sizing_profile =
 `client.dashboard_sizing.check(..., profile=profile)`:
 
 ```bash
-python bin/scripts/calibrate_sizing.py 6.1.0 --css dashboard.css --output sizing_profile.json
+python bin/scripts/calibrate_sizing.py 7.0.0 --css dashboard.css --output sizing_profile.json
 ```
 
 `client.dashboard_sizing.check_in_browser(dashboard_id)` looks at the dashboard itself: it opens it in Chromium on
@@ -605,7 +608,7 @@ On every commit they run, on the staged files:
 
 ### Integration tests (test stack)
 
-`docker-compose.yml` starts a disposable Superset (version set in `.env`, default 6.1.0) plus a
+`docker-compose.yml` starts a disposable Superset (version set in `.env`, default 7.0.0rc3) plus a
 Postgres for test data. All settings come from `.env` (copy `.env.example`; `.env` is not versioned):
 
 ```bash
@@ -638,8 +641,8 @@ Charts of a viz_type the library does not model yet are reported as `NotCoveredW
 warnings summary), not failed: the list shows what the library does not cover. They are copied through the
 raw API, so the examples are never changed. The copies are removed at the end of each module.
 
-The reference queries in `tests/fixtures/example_query_contexts_6.1.0.json` are generated by
-`bin/scripts/extract_example_query_contexts.py 6.1.0`, with the same credentials and browser requirements as
+The reference queries in `tests/fixtures/example_query_contexts_7.0.0rc3.json` are generated by
+`bin/scripts/extract_example_query_contexts.py 7.0.0rc3`, with the same credentials and browser requirements as
 `extract_query_contexts.py`. Captures are keyed by the example chart UUID, record the stored params and the
 temporal columns of the dataset (what Explore reads to build the query), keep the key order of the Explore form_data
 (buildQuery collects metrics and columns in that order) and are checked against the params;

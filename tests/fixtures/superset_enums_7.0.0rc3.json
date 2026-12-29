@@ -205,6 +205,11 @@
    "week",
    "month"
   ],
+  "dashboard.async_mode": [
+   "default",
+   "force_on",
+   "force_off"
+  ],
   "echarts.label_position": [
    "auto",
    "top",
@@ -473,6 +478,12 @@
   "QueryMode": {
    "Aggregate": "aggregate",
    "Raw": "raw"
+  },
+  "ShowValuesAsEnum": {
+   "ACTUAL": "actual",
+   "PERCENT_OF_COLUMN": "percent_col",
+   "PERCENT_OF_ROW": "percent_row",
+   "PERCENT_OF_TOTAL": "percent_total"
   },
   "SortSeriesType": {
    "Avg": "avg",
