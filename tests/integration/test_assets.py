@@ -108,6 +108,6 @@ def test_charts_exported_in_batches_and_imported_one_object_at_a_time(client, da
         target.writestr(source.namelist()[0].split("/")[0] + "/charts/broken.yaml", "slice_name: broken\n")
     result = client.bundle_import.import_objects(broken, passwords=passwords, continue_on_error=True)
     assert list(result.failed) == ["charts/broken.yaml"] and sorted(result.existing) == sorted(
-        f for f in files if f != "metadata.yaml")
+        f for f in files if f not in ("metadata.yaml", "tags.yaml"))
     with pytest.raises(UnprocessableEntityError):
         client.bundle_import.import_objects(broken, passwords=passwords)

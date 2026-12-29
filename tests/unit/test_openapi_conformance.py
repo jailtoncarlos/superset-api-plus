@@ -25,11 +25,11 @@ import requests_mock as rm
 
 from supersetapiplus.charts.table import TableChart
 from supersetapiplus.client import SupersetClient
+from supersetapiplus.core.types import RowLevelSecurityFilterType
 from supersetapiplus.dashboards.dashboards import Dashboard
 from supersetapiplus.databases import Database
 from supersetapiplus.datasets import Dataset
 from supersetapiplus.resources.css_templates import CssTemplate
-from supersetapiplus.core.types import RowLevelSecurityFilterType
 from supersetapiplus.resources.row_level_security import RowLevelSecurityRule
 from supersetapiplus.resources.security import Permission, Role
 from supersetapiplus.resources.themes import Theme
@@ -233,15 +233,8 @@ def test_sql_execution_uses_a_spec_route():
     assert spec_paths_for(client._sql_endpoint)
 
 
-# Fields Superset 7.0 added to the write schemas and the library does not model yet: T-16 (#69, additive 7.0
-# fields) models them and empties this list. Listed so the conformance runs on the 7.0 spec in the meantime.
-NOT_MODELED_7_0 = {
-    ("ChartRestApi", "post"): {"uuid"}, ("ChartRestApi", "put"): {"normalization_changes", "uuid"},
-    ("DashboardRestApi", "post"): {"description", "uuid"},
-    ("DashboardRestApi", "put"): {"description", "uuid"},
-    ("DatasetRestApi", "post"): {"currency_code_column", "template_params", "uuid"},
-    ("DatasetRestApi", "put"): {"currency_code_column", "uuid"},
-}
+# All pinned 7.0 write fields are now modeled (#69); no additive-field exemptions remain.
+NOT_MODELED_7_0: dict[tuple[str, str], set[str]] = {}
 
 
 @pytest.mark.parametrize("resource", RESOURCES)

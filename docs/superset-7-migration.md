@@ -113,3 +113,17 @@ Saved metrics, SQL metrics and other aggregates require database rollups. Transp
 repeated dimension labels follow the official plugin's rules. The leaf dimension emission order already
 implemented in #62 is retained. A real Chromium capture on a synthetic AVG pivot and real saved-chart replay
 verify the new query against the 7.0 frontend and backend; 6.1 fixtures remain unchanged.
+
+### Additive resource fields and create responses (#69)
+
+Datasets expose `currency_code_column` and accept `template_params` at creation; dashboards expose
+`description`. Chart updates accept `normalization_changes`. Charts, dashboards and datasets accept an optional
+UUID on create/update, and `add()` stores the UUID returned by the server alongside the new id. As before 7.0,
+`add()` of an object read from Superset creates a copy with a fresh identity: neither the id nor the UUID that was
+read is sent (the server refuses a UUID already in use with a 422). A UUID assigned in the code is sent.
+
+New dashboard metadata omits legacy `filter_scopes` and includes the 7.0 `expand_all_slices=False` and
+`map_label_colors={}` defaults. Metadata read from the server remains lossless, including legacy keys and
+absence. The backend `async_mode` choices are represented by `DashboardAsyncMode` and extracted from the
+pinned schema. Export/import checks recognize `tags.yaml` as a bundle sidecar rather than an independently
+imported resource. The Misc Charts copy differs only in scope ordering, which the comparison ignores.

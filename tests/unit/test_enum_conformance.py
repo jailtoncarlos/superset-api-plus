@@ -97,6 +97,7 @@ SOURCES = {
     T.CalendarDomain: set(CHOICES["cal_heatmap.domain_granularity"]),
     T.CalendarSubdomain: set(CHOICES["cal_heatmap.subdomain_granularity"]),
     NF.FilterType: official(FRONTEND, "FilterPlugins"),
+    M.DashboardAsyncMode: set(CHOICES["dashboard.async_mode"]),
     M.FilterBarOrientation: official(FRONTEND, "FilterBarOrientation"),
     NF.NativeFilterType: official(FRONTEND, "NativeFilterType"),
     L.Background: set(OFFICIAL["constants"]["dashboard.backgrounds"].values()),

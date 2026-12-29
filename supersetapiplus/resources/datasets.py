@@ -22,13 +22,15 @@ class Dataset(SchemaFieldMixin):
     # Fields accepted by the API (OpenAPI 7.0.0rc3: DatasetRestApi.post / DatasetRestApi.put).
     POST_FIELDS: ClassVar[tuple[str, ...]] = (
         "always_filter_main_dttm", "catalog", "database", "editors", "external_url", "is_managed_externally",
-        "normalize_columns", "schema", "sql", "table_name",
+        "normalize_columns", "schema", "sql", "table_name", "currency_code_column", "template_params",
+        "uuid",
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "always_filter_main_dttm", "cache_timeout", "catalog", "columns", "database_id", "default_endpoint",
         "description", "external_url", "extra", "fetch_values_predicate", "filter_select_enabled", "folders",
         "is_managed_externally", "is_sqllab_view", "main_dttm_col", "metrics", "normalize_columns", "offset",
-        "editors", "schema", "sql", "table_name", "template_params",
+        "editors", "schema", "sql", "table_name", "template_params", "currency_code_column",
+        "uuid",
     )
 
     ID_REFERENCE_FIELDS: ClassVar[tuple[str, ...]] = ("editors",)
@@ -55,11 +57,12 @@ class Dataset(SchemaFieldMixin):
     sql: str = ""
     # Saved metrics: dicts as Superset returns them (see add_metric); sent with METRIC_FIELDS only.
     metrics: SerializableOptional[list[dict[str, Any]]] = None
+    currency_code_column: str | None = None
     main_dttm_col: SerializableOptional[str] = None
     # Subjects who may edit the dataset (Superset 7.0), as read or their ids. owners: deprecated, users turned into
     # editors when sent.
-    # Read-only (Superset 7.0 restores and purges archived objects by uuid; sending it is #69).
-    uuid: SerializableNotToJson[str | None] = None
+    # UUID is accepted on create/update in Superset 7.0 and returned by POST.
+    uuid: str | None = None
     editors: SerializableOptional[list[Any]] = None
     owners: SerializableNotToJson[list[Any] | None] = None
     catalog: SerializableOptional[str] = None

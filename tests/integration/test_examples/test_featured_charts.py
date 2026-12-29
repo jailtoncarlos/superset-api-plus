@@ -22,7 +22,7 @@ class TestFeaturedCharts(ExampleDashboardChecks):
 
         monkeypatch.setattr(charts, "query_context_for", wrong_row_limit)
         chart = client.charts.get(chart_id)
-        chart.id, chart.slice_name = None, unique_name("wrong-example-query")
+        chart.id, chart.uuid, chart.slice_name = None, None, unique_name("wrong-example-query")
         chart.derive_query_context()
         copy_id = removal.chart(client.charts.add(chart))
 

@@ -205,6 +205,11 @@
    "week",
    "month"
   ],
+  "dashboard.async_mode": [
+   "default",
+   "force_on",
+   "force_off"
+  ],
   "echarts.label_position": [
    "auto",
    "top",
