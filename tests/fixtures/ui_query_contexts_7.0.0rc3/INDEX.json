@@ -17,6 +17,7 @@
  "mixed_timeseries": "Mixed",
  "pie": "Pie",
  "pivot_table_v2": "Pivot Table",
+ "pivot_table_v2_non_additive": "created and opened in Explore (params in CREATED_CHARTS, dataset cleaned_sales_data)",
  "sunburst_v2": "Sunburst",
  "table": "Table",
  "treemap_v2": "Treemap",

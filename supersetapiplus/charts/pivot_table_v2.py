@@ -15,6 +15,7 @@ from supersetapiplus.charts.types import (
     NumberFormatType,
     OrderType,
     PivotAggregateFunction,
+    ShowValuesAs,
     TimeGrain,
 )
 from supersetapiplus.core.sentinels import MissingField
@@ -44,15 +45,16 @@ class PivotTableV2Option(TableOptionBase):
     time_grain_sqla: SerializableOptional[TimeGrain] = Field(default_factory=lambda: TimeGrain.DAY)
     colOrder:  OrderType = Field(default_factory=lambda: OrderType.KEY_A_TO_Z)
     rowOrder: OrderType = Field(default_factory=lambda: OrderType.KEY_A_TO_Z)
-    aggregateFunction: PivotAggregateFunction = Field(default_factory=lambda: PivotAggregateFunction.SUM)
-    transposePivot: SerializableOptional[bool] = None
+    aggregateFunction: SerializableOptional[PivotAggregateFunction] = None
+    showValuesAs: ShowValuesAs = Field(default_factory=lambda: ShowValuesAs.ACTUAL)
+    transposePivot: SerializableOptional[bool] = False
 
     rowTotals: SerializableOptional[bool] = False
     rowSubTotals: SerializableOptional[bool] = False
     rowSubtotalPosition: SerializableOptional[bool] = False
     colTotals: SerializableOptional[bool] = False
     colSubTotals: SerializableOptional[bool] = False
-    colSubtotalPosition: SerializableOptional[bool] = None
+    colSubtotalPosition: SerializableOptional[bool] = False
 
     # currencyFormat,
     # emitCrossFilters,
@@ -83,7 +85,7 @@ class PivotTableV2FormData(PivotTableV2Option):
 
 
 class PivotTableV2QueryObject(Query):
-    ...
+    grouping_sets: SerializableOptional[list[list[str]]] = None
 
 
 class PivotTableV2QueryContext(QueryContext):

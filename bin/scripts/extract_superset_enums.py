@@ -213,7 +213,8 @@ CONST_CHOICES = [
 def frontend_enums(version: str) -> list[tuple[str, str]]:
     """Frontend enums available in the target version."""
     return [*FRONTEND, *([] if before_7(version) else [
-        ("superset-frontend/plugins/plugin-chart-echarts/src/Timeseries/types.ts", "BarValueLabelPosition")])]
+        ("superset-frontend/plugins/plugin-chart-echarts/src/Timeseries/types.ts", "BarValueLabelPosition"),
+        ("superset-frontend/plugins/plugin-chart-pivot-table/src/types.ts", "ShowValuesAsEnum")])]
 
 
 def constant_choices(version: str) -> list[tuple[str, str, str]]:
