@@ -202,6 +202,20 @@ was changed here. The real refresh/duplicate/create/repeat test now uses the nor
 passes without its old expected-failure marker. The omitted-catalog upstream defect and legacy constraint
 remain unresolved; the report to Superset is tracked in #175.
 
+### Permission-denial response contract (#139)
+
+A 403 from the chart-data permission decorator on Superset 7.0.0rc3 is a FAB 5.3
+JSON message (`{"message": "Forbidden"}`), without a SIP-40 `errors` list. The SDK
+already maps by HTTP status: it keeps `ForbiddenError.message`, leaves `errors`
+absent when the server omitted it, and preserves a SIP-40 list whenever present.
+No production exception repair is needed. The integration expectation now follows
+the server version instead of requiring the 6.1 error list on 7.0.
+
+Sources: official Superset commit `c872f24ad025650d9691544e43163057278c65dd`,
+`superset/charts/data/api.py:260-268` (`@protect()`); Flask-AppBuilder tag `v5.3.0`,
+`flask_appbuilder/api/__init__.py:826-833` (`BaseApi.response_403`). This contribution
+does not change authentication, permission enforcement, retries or request replay.
+
 ### Current routes and synthetic conformance payloads (#70)
 
 Chart data uses GET `/api/v1/chart/{id}/data/` or POST `/api/v1/chart/data`; `/explore/` is the frontend UI route.

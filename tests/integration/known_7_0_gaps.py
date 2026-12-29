@@ -8,8 +8,6 @@ task that fixed it. On a server before 7.0 nothing is marked. Found by running t
 from .test_examples.references import OriginalFrontendQueryTimeout
 
 KNOWN_7_0_GAPS = {
-    "test_errors.py::test_error_list_body_is_mapped_by_status":
-        "#139 (T-24): a 7.0 403 comes without the SIP-40 error list",
     # Example dashboards (job examples, stack with the examples loaded).
     "test_usa_births_names.py::test_chart_copies_keep_the_params_and_return_the_data_of_the_original":
         "#174: original USA Births Names SQL times out on SQLite 3.46.1 (co-routine join plan)",
