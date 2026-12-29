@@ -209,8 +209,11 @@ class Datasets(SoftDeleteRepository):
 
         `database` is a Database or its id; `options` are the other fields of GetOrCreateDatasetSchema
         (``template_params``, ``normalize_columns``, ``always_filter_main_dttm``). A table missing from the
-        database raises UnprocessableEntityError. So does, on Superset 7.0, a table whose dataset was deleted and is
-        archived (the "hidden twin"): Superset does not create a second one, and its message gives the archived
+        database raises UnprocessableEntityError. On 7.0, schema-qualified lookups use the literal catalog;
+        creation may fill the default catalog, so reuse the returned dataset.catalog for repeat lookups.
+        Omitting it again can raise an already-exists error (a server lookup/create mismatch).
+        An archived dataset (the "hidden twin") also raises that error on Superset 7.0: Superset does not
+        create a second one, and its message gives the archived
         dataset's uuid; ``restore`` it, or ``purge`` it before creating a new one.
         """
         body = {"table_name": table_name, "database_id": database.id if isinstance(database, Database) else database,
