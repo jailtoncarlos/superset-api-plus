@@ -7,7 +7,7 @@ the branch adds. When Superset 7.0.0 final is out, the branch is merged into `ma
 
 Plan, impact and decisions: `docs/studies/analysis/2026-11-24-superset-7.0-impact-and-migration.md`; feature #53.
 Validation: the test stack runs the newest Superset 7.0 release (`7.0.0rc3` today) with the example dashboards
-(`SUPERSET_LOAD_EXAMPLES=1`, `tests/integration/test_examples/`) once #66 moves it there.
+(`SUPERSET_LOAD_EXAMPLES=1`, `tests/integration/test_examples/`); the version is pinned in `.env.example`.
 
 ## Changed
 
@@ -120,7 +120,9 @@ Datasets expose `currency_code_column` and accept `template_params` at creation;
 `description`. Chart updates accept `normalization_changes`. Charts, dashboards and datasets accept an optional
 UUID on create/update, and `add()` stores the UUID returned by the server alongside the new id. As before 7.0,
 `add()` of an object read from Superset creates a copy with a fresh identity: neither the id nor the UUID that was
-read is sent (the server refuses a UUID already in use with a 422). A UUID assigned in the code is sent.
+read is sent (the server refuses a UUID already in use with a 422). A UUID assigned in the code is sent:
+to copy an object whose `uuid` you assigned and then saved with `save()`, set it to `None` before `add()`, or the
+server answers 422.
 
 New dashboard metadata omits legacy `filter_scopes` and includes the 7.0 `expand_all_slices=False` and
 `map_label_colors={}` defaults. Metadata read from the server remains lossless, including legacy keys and
@@ -199,3 +201,11 @@ attempts unsupported constraint alteration and suppresses its exception. No meta
 was changed here. The real refresh/duplicate/create/repeat test now uses the normalized returned catalog and
 passes without its old expected-failure marker. The omitted-catalog upstream defect and legacy constraint
 remain unresolved; the report to Superset is tracked in #175.
+
+### Current routes and synthetic conformance payloads (#70)
+
+Chart data uses GET `/api/v1/chart/{id}/data/` or POST `/api/v1/chart/data`; `/explore/` is the frontend UI route.
+Legacy `/superset/explore*` routes appear only in explicitly historical 6.1 release/research material. Current
+conformance payloads use 7.0 subjects, resource UUIDs, dashboard description/metadata and dataset currency/template
+fields against the generated 7.0 OpenAPI. Historical fixtures remain unchanged. CHANGELOG links these development
+notes without declaring a release.
