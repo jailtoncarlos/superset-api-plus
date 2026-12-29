@@ -151,7 +151,10 @@ MEASURE_JS = """(args) => {
                title_area: rect(titleArea).width, title_line: px(style(anchor).lineHeight),
                title_char: textWidth(fontOf(anchor), args.sample) / args.sample.length,
                warning: !!h.querySelector('.header-controls .anticon-warning')};
-    const tableArea = h.querySelector('.superset-chart-table > div');
+    // DataTable owns an inline-sized wrapper below Styles. In 7.0 the plugin reserves an inner inset,
+    // so the outer Styles div overstates the usable table viewport (TableChart.tsx/DataTable.tsx).
+    const tableArea = [...h.querySelectorAll('.superset-chart-table div')]
+      .find((e) => e.style.width && e.style.height) || h.querySelector('.superset-chart-table > div');
     if (tableArea) {
       const tables = h.querySelectorAll('.superset-chart-table table');
       const thead = h.querySelector('.superset-chart-table thead');
@@ -276,7 +279,7 @@ def new_chart(viz_type: str, dataset_id: int, title: str, dimension: str | None 
     return chart
 
 
-def calibration_charts(dataset_id: int) -> dict[str, tuple[Chart, int]]:
+def calibration_charts(dataset_id: int, version: str = "6.1.0") -> dict[str, tuple[Chart, int]]:
     """The charts of the calibration dashboard (not saved yet), each with its width in grid columns."""
     charts: dict[str, tuple[Chart, int]] = {
         "frame": (new_chart("table", dataset_id, "frame", "gender"), 12),
@@ -294,6 +297,10 @@ def calibration_charts(dataset_id: int) -> dict[str, tuple[Chart, int]]:
                                           row_limit=BARS, show_legend=False), 12),
     }
     set_params(charts["pivot"][0], groupbyColumns=["gender"])
+    if version.startswith("7."):
+        # 7.0 ignores cell limits for non-additive/saved metrics. A proven SIMPLE COUNT keeps calibration bounded.
+        set_params(charts["pivot"][0], metrics=[{"expressionType": "SIMPLE", "aggregate": "COUNT",
+                   "column": {"column_name": "num", "type_generic": 0}, "label": "Count"}])
     for key in ("bars", "bars_without_legend"):
         charts[key][0].set_x_axis("state")
         set_params(charts[key][0], orientation="horizontal")
@@ -529,7 +536,7 @@ def main(argv: list[str] | None = None) -> None:
     dataset_filter.add("table_name", QueryOperator.EQUAL, DATASET)
     dataset = client.datasets.find_one(dataset_filter)
 
-    layout = calibration_charts(dataset.id)
+    layout = calibration_charts(dataset.id, args.version)
     charts = {key: chart for key, (chart, _) in layout.items()}
     titles = {key: chart.slice_name for key, chart in charts.items()}
     css = args.css.read_text(encoding="utf-8") if args.css else None

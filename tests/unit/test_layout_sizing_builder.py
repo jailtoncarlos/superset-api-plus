@@ -43,7 +43,8 @@ def sent(layout: DashboardLayout) -> dict:
 
 
 def test_the_calibrated_profile_of_the_target_version_is_shipped_with_the_package():
-    assert PROFILE.superset_version == "6.1.0"
+    assert PROFILE.superset_version == "7.0.0"
+    assert calibrated_profile("6.1.0").superset_version == "6.1.0"
     assert set(PROFILE.viewports) == {1366, 1920}
     with pytest.raises(ValueError, match="no calibrated sizing profile"):
         calibrated_profile("0.0.0")
