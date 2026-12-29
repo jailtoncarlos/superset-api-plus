@@ -75,7 +75,7 @@ class Chart(ApiModel):
     )
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "cache_timeout", "certification_details", "certified_by", "dashboards", "datasource_id",
-        "datasource_type", "description", "editors", "external_url", "is_managed_externally", "params",
+        "datasource_type", "description", "editors", "external_url", "params",
         "query_context", "query_context_generation", "slice_name", "tags", "viewers", "viz_type",
         "uuid",
         "normalization_changes",

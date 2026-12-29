@@ -28,7 +28,7 @@ class Dataset(SchemaFieldMixin):
     PUT_FIELDS: ClassVar[tuple[str, ...]] = (
         "always_filter_main_dttm", "cache_timeout", "catalog", "columns", "database_id", "default_endpoint",
         "description", "external_url", "extra", "fetch_values_predicate", "filter_select_enabled", "folders",
-        "is_managed_externally", "is_sqllab_view", "main_dttm_col", "metrics", "normalize_columns", "offset",
+        "is_sqllab_view", "main_dttm_col", "metrics", "normalize_columns", "offset",
         "editors", "schema", "sql", "table_name", "template_params", "currency_code_column",
         "uuid",
     )
