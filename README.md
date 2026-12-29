@@ -22,8 +22,8 @@ Target of this branch (`superset-7`): **Superset 7.0**, migration in progress, r
 - **Dashboards**: layout builder (tabs, rows, markdown, charts) that writes `position_json` as the editor
   does, native filters with dependencies and chart scopes, chart association, and chart heights sized from the
   content (rows, bars, markdown text) with measures calibrated in a browser.
-- **Both authentication modes**: JWT, and the login-form session (cookie + CSRF) needed by instances whose
-  `Public` role has permissions, also on instances with OAuth login (through a service login route).
+- **Both authentication modes**: JWT by default, including public endpoints on Superset 7.0, and the optional
+  login-form session (cookie + CSRF), also with OAuth through a service login route.
 - **Conformance checked in CI and pre-commit** against the OpenAPI specification and the Superset source
   (enums, controlPanel choices, UI defaults), and integration tests against a real Superset.
 
@@ -74,7 +74,7 @@ pip install superset-api-plus
 from supersetapiplus import SupersetClient
 
 client = SupersetClient("https://superset.example.org", "username", "password")  # JWT (Bearer token)
-client.enable_session_mode()  # cookie + X-CSRFToken: required when the Public role has permissions
+# Optional cookie authentication: client.enable_session_mode()
 ```
 
 A long-lived client renews what Superset rejects before processing a request, once per request, and sends
@@ -93,9 +93,9 @@ OAuth (`AUTH_TYPE = AUTH_OAUTH`), `/login/` lists the providers and refuses the 
 `enable_session_mode()` raises `SessionLoginError` saying so; a refused password raises it too. Two ways for an
 automation with a local user (created with a password, e.g. `superset fab create-admin`):
 
-- **JWT** (no session mode) works as long as the `Public` role holds no permissions. When it does, Flask-AppBuilder
-  skips the token on every endpoint `Public` can reach: reads see what `Public` sees and writes run as an anonymous
-  user (a dashboard POST fails with 500).
+- **JWT** is the default on Superset 7.0: request_loader hydrates the Bearer user before public endpoint
+  checks, so reads and writes retain that identity even when Public has permissions. Superset 6.1 deployments
+  with a permissive Public role require the session-mode workaround.
 - **A database login route for service accounts**, next to the OAuth login, in the instance's `superset_config.py`;
   the client logs in through it:
 
